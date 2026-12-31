@@ -1,48 +1,32 @@
 # Klaraki · My Tree
 
-A mobile app (PWA) for people who adopt a tree, and a white-label platform for the groves that sell them.
-Klaraki is tenant #1. Any olive grove, vineyard or orchard can be added as another tenant with its own name, colours, logo and species.
+Web app (PWA, English + Greek) for people who adopted a tree. Separate from klaraki.com.
 
-**Families get:** gift unwrap · my tree (season, live weather at the tree, details, map) · photo journal from the grove · certificate (PDF + Instagram story) · chat with the growers.
-**Growers get (`/producer`):** post a photo update to all trees or one row in a few taps · list of trees · brand settings.
+**Customers:** account with email, password and email confirmation. Days together and days left. Journal, certificate with QR, messages, oil orders, renewal, order tracking.
+**Admin (`/admin`, owner only):** what needs doing today, orders and shipping, messages, trees and customers, photos, prices and stock.
 
-## Run it
+`npm install && npm run dev` runs a demo with sample data. Nothing is real until the two `VITE_SUPABASE_*` keys are set.
 
-```bash
-npm install
-npm run dev
-```
+## Go live
+Never commit customer lists or secret keys: this repository is public.
 
-With no Supabase keys the app runs in **demo mode** with tree #24 “Γιαγιά Μαρία” and sample updates, so you can click through everything.
+1. **Supabase**: create a project (EU region). SQL Editor: paste and run `supabase/setup.sql` once (it is the two migrations plus the seed).
+2. **Email**: Authentication > SMTP: add your own SMTP. The built-in one only delivers to the project team. Paste `supabase/templates/*.html` into "Confirm signup" and "Reset password".
+3. **Authentication settings**: Confirm email on, minimum password 10, email OTP length 6. Site URL and Redirect URL: `https://app.klaraki.com`.
+4. **Payments**, first with Stripe *test* keys:
+   `supabase secrets set STRIPE_API_KEY=... APP_URL=https://app.klaraki.com`
+   `supabase functions deploy create-checkout` and `supabase functions deploy stripe-webhook`
+   Stripe > Webhooks > add `https://PROJECT.supabase.co/functions/v1/stripe-webhook` with events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`. Then `supabase secrets set STRIPE_WEBHOOK_SIGNING_SECRET=whsec_...`
+5. **Hosting**: Cloudflare Pages, build `npm run build`, output `dist`, variables `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (public key), `VITE_TENANT_SLUG=klaraki`. Domain `app.klaraki.com`: one new DNS record, the website is not touched.
+6. **You as admin**: create your account in the app, then run the insert at the end of `seed.sql` with your email.
+7. **Customers**: Admin > Trees. Keep the codes customers already have.
+8. **Shop**: Admin > Oil boxes and prices. Set boxes for the app (starts at 0) and confirm the renewal price (hidden until you do).
 
-## Go live (free tiers)
+## Known limits
+- New klaraki.com orders do not arrive by themselves: import them.
+- Website and app count stock separately.
+- Refunding a renewal flags the order; the end date is changed by hand.
+- No shipping emails or push notifications yet.
 
-### 1. Supabase (database, login, photos, chat)
-1. Create a project at supabase.com.
-2. SQL Editor → run `supabase/migrations/0001_init.sql`, then `supabase/seed.sql`.
-3. Authentication → URL configuration → add your app URL (e.g. `https://app.klaraki.com`) to *Site URL* and *Redirect URLs*.
-4. Sign in once in the app with your email, then run the `tenant_members` insert at the bottom of `seed.sql` with your email. You now have `/producer`.
-
-### 2. Cloudflare Pages (hosting)
-1. Cloudflare dashboard → Workers & Pages → Create → Pages → connect this GitHub repo.
-2. Build command `npm run build`, output folder `dist`.
-3. Environment variables:
-   - `VITE_SUPABASE_URL` = Project URL (Supabase → Settings → API)
-   - `VITE_SUPABASE_ANON_KEY` = anon public key
-   - `VITE_TENANT_SLUG` = `klaraki`
-4. Custom domain: `app.klaraki.com` (and add it to the tenant’s `domains` in the `tenants` table).
-
-Every push to `main` deploys automatically.
-
-## Adding another grove (tenant)
-
-Insert a row in `tenants` with its `slug`, `name`, `domains`, `species`, `species_label`, `location`, `accent_color` and `logo_url`.
-The app picks the tenant by the domain it is opened on, so `app.othergrove.com` shows their brand.
-
-## Still to build
-
-- Create trees + adoptions automatically from the klaraki.com Stripe webhook (today: insert in `trees`, the family claims with the code).
-- Push notifications for new journal posts.
-- Real QR on the certificate (`/claim?code=…`).
-- Greek / German translations of the app texts.
-- Grower inbox to answer family messages (today: answer in Supabase or add `from_grove` messages).
+## Tests
+`npm test` checks the day counting and the import. `npm run test:backend` needs a local stack on port 54321 (Postgres, Supabase Auth, PostgREST, Mailpit on 8025, a fake Stripe on 12111) and `ANON` / `SERVICE` keys.

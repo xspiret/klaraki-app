@@ -7,6 +7,12 @@ import type { Tenant } from './types';
 type Ctx = {
   tenant: Tenant | null;
   signedIn: boolean;
+  user: { email: string; name: string } | null;
+  /** true while the person is setting a new password after a reset */
+  recovering: boolean;
+  setRecovering: (v: boolean) => void;
+  demoSignIn: (v: boolean) => void;
+  loadFailed: boolean;
   trees: MyTree[] | null;
   current: MyTree | null;
   setCurrent: (treeId: string) => void;
@@ -19,6 +25,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [tenant, setTenant] = useState<Tenant | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [trees, setTrees] = useState<MyTree[] | null>(null);
+  const [ready, setReady] = useState(isDemo);
+  const [demoIn, demoSignIn] = useState(false);
+  const [recovering, setRecovering] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [currentId, setCurrentId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -26,28 +36,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setTenant(t);
       document.documentElement.style.setProperty('--accent', t.accent_color);
       document.title = `${t.name} · My Tree`;
-    });
+    }).catch(() => setLoadFailed(true));
     if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); });
+    const { data } = supabase.auth.onAuthStateChange((e, s) => {
+      if (e === 'PASSWORD_RECOVERY') setRecovering(true);
+      setSession(s);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
 
-  const signedIn = isDemo || !!session;
+  const signedIn = isDemo ? demoIn : !!session;
+  const uid = session?.user.id;
 
   const reload = useCallback(async () => {
     if (!signedIn) { setTrees(null); return; }
-    const list = await myTrees();
+    let list: MyTree[];
+    try { list = await myTrees(); setLoadFailed(false); } catch { setLoadFailed(true); return; }
     setTrees(list);
     setCurrentId((id) => id && list.some((t) => t.tree.id === id) ? id : list[0]?.tree.id ?? null);
-  }, [signedIn]);
+  }, [signedIn, uid]);
 
   useEffect(() => { reload(); }, [reload]);
 
   const current = trees?.find((t) => t.tree.id === currentId) ?? null;
 
+  const user = isDemo ? { email: 'you@example.com', name: 'Demo' }
+    : session ? { email: session.user.email ?? '', name: (session.user.user_metadata?.name as string) ?? '' } : null;
+
   return (
-    <AppCtx.Provider value={{ tenant, signedIn, trees, current, setCurrent: setCurrentId, reload }}>
+    <AppCtx.Provider value={{ tenant: ready ? tenant : null, signedIn, user, recovering, setRecovering, demoSignIn, loadFailed, trees, current, setCurrent: setCurrentId, reload }}>
       {children}
     </AppCtx.Provider>
   );

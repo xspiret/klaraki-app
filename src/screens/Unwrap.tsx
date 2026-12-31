@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { markUnwrapped, photoUrl } from '../lib/api';
 import { useApp } from '../lib/app-context';
-import { Logo, Screen } from '../components/Layout';
+import { useI18n } from '../lib/i18n';
+import { Logo } from '../components/Layout';
 
 export default function Unwrap() {
   const { current, tenant, reload } = useApp();
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   if (!current || !tenant) return null;
   const { tree, adoption } = current;
@@ -16,36 +18,36 @@ export default function Unwrap() {
 
   if (!open) {
     return (
-      <Screen tabs={false}>
+      <main className="solo">
         <div className="pad" style={{ minHeight: '100%', paddingTop: 56, alignItems: 'center', textAlign: 'center', gap: 20 }}>
           <Logo height={54} />
-          <h1>{adoption.gift_from ? `${adoption.gift_from.split(' ')[0]} sent you something that grows` : 'Something that grows'}</h1>
-          <p className="muted" style={{ fontSize: 16 }}>A real {tenant.species_label}{tenant.location ? ` in ${tenant.location.split(',')[0]}` : ''}. It’s planted, it has a name, and it’s yours.</p>
+          <h1>{t(`${adoption.gift_from} sent you something that grows`, `Ένα δώρο που μεγαλώνει, από: ${adoption.gift_from}`)}</h1>
+          <p className="muted" style={{ fontSize: 16 }}>{t('A real olive tree in Koroni, Greece, in your name.', 'Μια αληθινή ελιά στην Κορώνη, στο όνομά σου.')}</p>
           <GiftBox />
           <div style={{ flex: 1 }} />
-          <button className="btn btn-clay btn-block" onClick={() => setOpen(true)}>Unwrap your tree</button>
+          <button className="btn btn-clay btn-block" onClick={() => setOpen(true)}>{t('Unwrap your tree', 'Άνοιξε το δώρο σου')}</button>
         </div>
-      </Screen>
+      </main>
     );
   }
 
   return (
-    <Screen tabs={false}>
+    <main className="solo">
       <img src={photoUrl(tree.hero_photo) ?? '/demo/scene_grove.jpg'} alt="" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', display: 'block' }} />
       <div className="pad">
-        <div className="kicker">Meet your tree</div>
-        <h1 style={{ fontSize: 38 }}>{tree.tree_name ?? `Tree #${tree.number}`}</h1>
+        
+        <h1 style={{ fontSize: 38 }}>{tree.tree_name ?? t(`Tree #${tree.number}`, `Δέντρο #${tree.number}`)}</h1>
         <div className="chips">
-          <span className="chip">Tree #{tree.number}</span>
+          <span className="chip">{t('Tree', 'Δέντρο')} #{tree.number}</span>
           <span className="chip">{tree.package}</span>
           {tree.row_label && <span className="chip">{tree.row_label}</span>}
         </div>
         {adoption.gift_note && (
           <div className="card" style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 16, color: 'var(--ink-2)' }}>“{adoption.gift_note}”</div>
         )}
-        <button className="btn btn-primary btn-block" onClick={finish} style={{ marginTop: 8 }}>See my tree</button>
+        <button className="btn btn-primary btn-block" onClick={finish} style={{ marginTop: 8 }}>{t('See my tree', 'Δες το δέντρο μου')}</button>
       </div>
-    </Screen>
+    </main>
   );
 }
 

@@ -1,0 +1,5 @@
+# create-checkout: the user's token is checked by the database call itself. stripe-webhook: checked by Stripe's signature.
+[functions.create-checkout]
+verify_jwt = false
+[functions.stripe-webhook]
+verify_jwt = false

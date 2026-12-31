@@ -15,3 +15,7 @@ export const IconCheck = ({ size }: P) => <svg {...base(size)}><path d="M5 12.5l
 export const IconHeart = ({ size = 16 }: P) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" /></svg>
 );
+export const IconDrop = ({ size }: P) => <svg {...base(size)}><path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10 12 3 12 3z" /><path d="M9 15a3 3 0 0 0 3 3" /></svg>;
+export const IconUser = ({ size }: P) => <svg {...base(size)}><circle cx="12" cy="8" r="4" /><path d="M4.5 21c.8-4 3.6-6 7.5-6s6.700 2 7.500 6" /></svg>;
+export const IconEye = ({ size }: P) => <svg {...base(size)}><path d="M2 12s3.600-7 10-7 10 7 10 7-3.600 7-10 7-10-7-10-7z" /><circle cx="12" cy="12" r="3" /></svg>;
+export const IconBox = ({ size }: P) => <svg {...base(size)}><path d="M3 7.500L12 3l9 4.500v9L12 21l-9-4.500z" /><path d="M3 7.500l9 4.500 9-4.500M12 12v9" /></svg>;

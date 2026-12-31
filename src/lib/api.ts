@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
-import { demoAdoption, demoMessages, demoTenant, demoTree, demoUpdates } from './demo';
-import type { Adoption, Message, Tenant, Tree, Update } from './types';
+import { demoAdoption, demoMessages, demoOrders, demoProducts, demoRates, demoTenant, demoTree, demoUpdates } from './demo';
+import type { Adoption, Message, Order, Product, Rate, Tenant, Thread, Tree, Update } from './types';
 
 export type MyTree = { tree: Tree; adoption: Adoption };
 
@@ -13,7 +13,8 @@ export async function loadTenant(): Promise<Tenant> {
   const byDomain = await supabase.from('tenants').select('*').contains('domains', [host]).maybeSingle();
   if (byDomain.data) return byDomain.data as Tenant;
   const bySlug = await supabase.from('tenants').select('*').eq('slug', DEFAULT_SLUG).maybeSingle();
-  return (bySlug.data as Tenant) ?? demoTenant;
+  if (!bySlug.data) throw new Error('tenant not found');
+  return bySlug.data as Tenant;
 }
 
 export function photoUrl(path: string | null | undefined): string | null {
@@ -23,24 +24,73 @@ export function photoUrl(path: string | null | undefined): string | null {
 }
 
 // ───────── auth ─────────
-export async function signInWithEmail(email: string) {
-  if (!supabase) return;
-  const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } });
-  if (error) throw error;
-}
+/** Error codes the screens know how to explain. */
+export class AppError extends Error { constructor(public code: string) { super(code); } }
 
-export async function signOut() {
-  await supabase?.auth.signOut();
+function authFail(e: { code?: string; status?: number; message: string }): never {
+  if (e.status === 429 || e.code?.includes('rate_limit')) throw new AppError('too_many');
+  throw new AppError(e.code ?? 'unknown');
+}
+const redirect = () => ({ emailRedirectTo: window.location.origin });
+
+export async function signUp(email: string, password: string, name: string) {
+  if (!supabase) return;
+  const { error } = await supabase.auth.signUp({ email, password, options: { data: { name }, ...redirect() } });
+  if (error) authFail(error);
+}
+export async function resendCode(email: string) {
+  if (!supabase) return;
+  const { error } = await supabase.auth.resend({ type: 'signup', email, options: redirect() });
+  if (error) authFail(error);
+}
+export async function verifyCode(email: string, token: string, type: 'signup' | 'recovery') {
+  if (!supabase) return;
+  const { error } = await supabase.auth.verifyOtp({ email, token, type });
+  if (error) authFail(error);
+}
+export async function signIn(email: string, password: string) {
+  if (!supabase) return;
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) authFail(error);
+}
+export async function requestReset(email: string) {
+  if (!supabase) return;
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+  if (error) authFail(error);
+}
+/** After a change, every other device is signed out. */
+export async function setPassword(password: string) {
+  if (!supabase) return;
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) authFail(error);
+  await supabase.auth.signOut({ scope: 'others' });
+}
+export async function changePassword(email: string, current: string, next: string) {
+  if (!supabase) return;
+  await signIn(email, current);
+  await setPassword(next);
+}
+export async function signOut(everywhere = false) {
+  await supabase?.auth.signOut({ scope: everywhere ? 'global' : 'local' });
+}
+export async function deleteAccount() {
+  if (!supabase) return;
+  const { error } = await supabase.rpc('delete_my_account');
+  if (error) throw new AppError('unknown');
+  await supabase.auth.signOut({ scope: 'local' });
 }
 
 // ───────── family ─────────
 const demoState = { unwrapped: false, updates: demoUpdates.map((u) => ({ ...u })), messages: [...demoMessages] };
 
 export async function myTrees(): Promise<MyTree[]> {
-  if (!supabase) return [{ tree: demoTree, adoption: { ...demoAdoption, unwrapped_at: demoState.unwrapped ? new Date().toISOString() : null } }];
+  if (!supabase) return [{ tree: { ...demoTree }, adoption: { ...demoAdoption, unwrapped_at: demoState.unwrapped ? new Date().toISOString() : null } }];
+  await supabase.rpc('link_my_trees'); // trees bought with this (confirmed) email
+  const me = (await supabase.auth.getSession()).data.session?.user.id;
   const { data, error } = await supabase
     .from('adoptions')
-    .select('tree_id, gift_from, gift_note, unwrapped_at, created_at, trees(*)')
+    .select('tree_id, role, gift_from, gift_note, unwrapped_at, created_at, trees(*)')
+    .eq('user_id', me ?? '')
     .order('created_at');
   if (error) throw error;
   return (data ?? []).map((r: any) => ({ tree: r.trees as Tree, adoption: r as Adoption }));
@@ -48,8 +98,9 @@ export async function myTrees(): Promise<MyTree[]> {
 
 export async function claimTree(code: string): Promise<void> {
   if (!supabase) return;
-  const { error } = await supabase.rpc('claim_tree', { claim_code: code });
-  if (error) throw new Error(error.message.includes('not found') ? 'We couldn’t find that code. Check the certificate or gift email.' : error.message);
+  const { data, error } = await supabase.rpc('claim_tree', { claim_code: code });
+  if (error) throw new AppError('unknown');
+  if (data !== 'ok') throw new AppError(data === 'too_many' ? 'too_many' : 'code_not_found');
 }
 
 export async function markUnwrapped(treeId: string): Promise<void> {
@@ -118,17 +169,68 @@ export function onNewMessages(treeId: string, cb: () => void): () => void {
 }
 
 // ───────── live weather at the tree (Open-Meteo, free, no key) ─────────
-export type Weather = { temp: number; label: string };
-const WMO: Record<number, string> = { 0: 'Clear sky', 1: 'Mostly clear', 2: 'Partly cloudy', 3: 'Cloudy', 45: 'Fog', 48: 'Fog',
-  51: 'Drizzle', 53: 'Drizzle', 55: 'Drizzle', 61: 'Light rain', 63: 'Rain', 65: 'Heavy rain', 71: 'Snow', 80: 'Showers',
-  81: 'Showers', 82: 'Heavy showers', 95: 'Thunderstorm' };
-
+export type Weather = { temp: number; code: number };
 export async function weatherAt(lat: number, lng: number): Promise<Weather | null> {
   try {
     const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,weather_code`);
     const j = await r.json();
-    return { temp: Math.round(j.current.temperature_2m), label: WMO[j.current.weather_code as number] ?? 'Outside' };
+    return { temp: Math.round(j.current.temperature_2m), code: j.current.weather_code };
   } catch { return null; }
+}
+
+// ───────── shop ─────────
+const demoShop = { orders: demoOrders.map((o) => ({ ...o })), products: demoProducts.map((p) => ({ ...p })) };
+
+export async function shop(tenant: Tenant): Promise<{ products: Product[]; rates: Rate[] }> {
+  if (!supabase) return { products: demoShop.products.map((p) => ({ ...p })), rates: demoRates };
+  const [p, r] = await Promise.all([
+    supabase.from('products').select('*').eq('tenant_id', tenant.id).order('sort'),
+    supabase.from('shipping_rates').select('country, cents').eq('tenant_id', tenant.id)
+  ]);
+  if (p.error) throw p.error;
+  if (r.error) throw r.error;
+  const products = await Promise.all((p.data as Product[]).map(async (x) => ({
+    ...x, discount: x.adopter_discount_pct ? ((await supabase!.rpc('adopter_discount', { p_product: x.id })).data as number ?? 0) : 0
+  })));
+  return { products, rates: r.data as Rate[] };
+}
+
+/** Returns the Stripe page to open. In demo mode the order is simply marked paid and its id returned. */
+export async function checkout(tenant: Tenant, w: { product: Product; qty: number; country?: string; tree?: Tree; lang: string }): Promise<{ url?: string; demoOrder?: string }> {
+  if (!supabase) {
+    const { product: p, qty } = w;
+    const ship = p.kind === 'oil' ? (demoRates.find((r) => r.country === w.country)?.cents ?? 0) * qty : 0;
+    const now = new Date().toISOString();
+    const o: Order = { id: crypto.randomUUID(), number: 1001 + demoShop.orders.length, kind: p.kind, title_en: p.name_en, title_el: p.name_el, tree_id: w.tree?.id ?? null,
+      qty, unit_cents: p.price_cents, shipping_cents: ship, total_cents: p.price_cents * qty + ship, country: w.country ?? null, ship_to: null,
+      status: p.kind === 'renewal' ? 'delivered' : 'paid', carrier: null, tracking: null, needs_review: null, email: 'you@example.com', created_at: now, paid_at: now };
+    demoShop.orders.unshift(o);
+    const stock = demoShop.products.find((x) => x.id === p.id);
+    if (stock?.stock != null) stock.stock -= qty;
+    if (p.kind === 'renewal' && demoTree.term_ends_on) {
+      const [y, rest] = [Number(demoTree.term_ends_on.slice(0, 4)), demoTree.term_ends_on.slice(4)];
+      demoTree.term_ends_on = `${y + p.years}${rest}`;
+    }
+    return { demoOrder: o.id };
+  }
+  const { data, error } = await supabase.functions.invoke('create-checkout', {
+    body: { tenant: tenant.id, sku: w.product.sku, qty: w.qty, country: w.country, tree: w.tree?.id, lang: w.lang }
+  });
+  if (error) {
+    let code = 'payment_down';
+    try { code = (await (error as { context?: Response }).context?.json())?.error ?? code; } catch { /* no body */ }
+    throw new AppError(code);
+  }
+  return { url: data.url };
+}
+
+const ORDER_COLS = 'id, number, kind, title_en, title_el, tree_id, qty, unit_cents, shipping_cents, total_cents, country, ship_to, status, carrier, tracking, needs_review, email, created_at, paid_at';
+export async function myOrders(): Promise<Order[]> {
+  if (!supabase) return demoShop.orders;
+  const me = (await supabase.auth.getSession()).data.session?.user.id;
+  const { data, error } = await supabase.from('orders').select(ORDER_COLS).eq('user_id', me ?? '').not('paid_at', 'is', null).order('created_at', { ascending: false });
+  if (error) throw error;
+  return data as unknown as Order[];
 }
 
 // ───────── producer ─────────
@@ -153,13 +255,7 @@ export async function postUpdate(tenant: Tenant, u: { moment: string; title: str
       photo: u.photo ? URL.createObjectURL(u.photo) : null, created_at: new Date().toISOString(), hearts: 0, hearted: false });
     return;
   }
-  let photo: string | null = null;
-  if (u.photo) {
-    const path = `${tenant.id}/${Date.now()}-${u.photo.name.replace(/[^\w.-]/g, '_')}`;
-    const up = await supabase.storage.from('grove-photos').upload(path, u.photo, { contentType: u.photo.type });
-    if (up.error) throw up.error;
-    photo = path;
-  }
+  const photo = u.photo ? await uploadPhoto(tenant, u.photo) : null;
   const ins = await supabase.from('updates').insert({ tenant_id: tenant.id, moment: u.moment, title: u.title, body: u.body, author: u.author, photo })
     .select('id').single();
   if (ins.error) throw ins.error;
@@ -169,8 +265,74 @@ export async function postUpdate(tenant: Tenant, u: { moment: string; title: str
   }
 }
 
-export async function saveBrand(tenant: Tenant, patch: Partial<Tenant>) {
-  if (!supabase) { Object.assign(demoTenant, patch); return; }
-  const { error } = await supabase.from('tenants').update(patch).eq('id', tenant.id);
+
+export async function tenantOrders(tenant: Tenant): Promise<Order[]> {
+  if (!supabase) return demoShop.orders;
+  const { data, error } = await supabase.from('orders').select(ORDER_COLS).eq('tenant_id', tenant.id).not('paid_at', 'is', null).order('created_at', { ascending: false }).limit(500);
   if (error) throw error;
+  return data as unknown as Order[];
+}
+export async function setOrderStatus(o: Order, status: string, carrier: string, tracking: string) {
+  if (!supabase) { Object.assign(demoShop.orders.find((x) => x.id === o.id)!, { status, carrier, tracking }); return; }
+  const { error } = await supabase.rpc('set_order_status', { p_order: o.id, p_status: status, p_carrier: carrier, p_tracking: tracking });
+  if (error) throw error;
+}
+export async function saveProduct(p: Product, patch: Partial<Product>) {
+  if (!supabase) { Object.assign(demoShop.products.find((x) => x.id === p.id)!, patch); return; }
+  const { error } = await supabase.from('products').update(patch).eq('id', p.id);
+  if (error) throw error;
+}
+export async function importTrees(tenant: Tenant, rows: Record<string, string>[]): Promise<number> {
+  if (!supabase) throw new AppError('demo');
+  const { data, error } = await supabase.rpc('import_trees', { p_tenant: tenant.id, p_rows: rows });
+  if (error) throw error;
+  return data as number;
+}
+export async function threads(tenant: Tenant): Promise<Thread[]> {
+  if (!supabase) return [{ tree: demoTree, last: demoState.messages[demoState.messages.length - 1] }];
+  const { data, error } = await supabase.from('messages').select('id, from_grove, body, created_at, trees(*)').eq('tenant_id', tenant.id)
+    .order('created_at', { ascending: false }).limit(500);
+  if (error) throw error;
+  const seen = new Map<string, Thread>();
+  for (const m of data as any[]) if (!seen.has(m.trees.id)) seen.set(m.trees.id, { tree: m.trees, last: m });
+  return [...seen.values()];
+}
+export async function replyFromGrove(tree: Tree, body: string) {
+  const text = body.trim();
+  if (!text) return;
+  if (!supabase) { demoState.messages.push({ id: crypto.randomUUID(), from_grove: true, body: text, created_at: new Date().toISOString() }); return; }
+  const me = (await supabase.auth.getUser()).data.user?.id;
+  const { error } = await supabase.from('messages').insert({ tenant_id: tree.tenant_id, tree_id: tree.id, sender: me, from_grove: true, body: text });
+  if (error) throw error;
+}
+
+/** Shrinks phone photos (often 5 MB) before upload. This also drops the location stored inside them. */
+async function shrink(file: File): Promise<Blob> {
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, 1800 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+  return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('photo'))), 'image/jpeg', 0.85));
+}
+export async function uploadPhoto(tenant: Tenant, file: File): Promise<string> {
+  if (!supabase) return URL.createObjectURL(file);
+  const path = `${tenant.id}/${crypto.randomUUID()}.jpg`;
+  const up = await supabase.storage.from('grove-photos').upload(path, await shrink(file), { contentType: 'image/jpeg' });
+  if (up.error) throw up.error;
+  return path;
+}
+export type TreeEmail = { tree_id: string; email: string; is_buyer: boolean };
+export async function treeEmails(): Promise<TreeEmail[]> {
+  if (!supabase) return [{ tree_id: demoTree.id, email: 'maria@example.com', is_buyer: true }];
+  const { data, error } = await supabase.from('tree_emails').select('tree_id, email, is_buyer');
+  if (error) throw error;
+  return data as TreeEmail[];
+}
+export async function saveTree(tree: Tree, patch: Partial<Tree>, buyer: string, recipient: string) {
+  if (!supabase) { Object.assign(demoTree, patch); return; }
+  const a = await supabase.from('trees').update(patch).eq('id', tree.id);
+  if (a.error) throw a.error;
+  const b = await supabase.rpc('set_tree_emails', { p_tree: tree.id, p_buyer: buyer, p_recipient: recipient });
+  if (b.error) throw b.error;
 }
