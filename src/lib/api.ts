@@ -249,11 +249,12 @@ export async function tenantTrees(tenant: Tenant): Promise<Tree[]> {
   return data as Tree[];
 }
 
-/** Publishes a post. With notify, returns how many people will get an email about it. */
-export async function postUpdate(tenant: Tenant, u: { moment: string; title: string; body: string; author: string; photo: File | string | null; treeIds: string[]; notify?: boolean }): Promise<number> {
+/** Publishes a post. With main, the photo also becomes the main picture of the chosen trees. With notify, returns how many people will get an email. */
+export async function postUpdate(tenant: Tenant, u: { moment: string; title: string; body: string; author: string; photo: File | string | null; treeIds: string[]; notify?: boolean; main?: boolean }): Promise<number> {
   if (!supabase) {
     demoState.updates.unshift({ id: crypto.randomUUID(), moment: u.moment, title: u.title, body: u.body, author: u.author,
       photo: u.photo instanceof File ? URL.createObjectURL(u.photo) : u.photo, created_at: new Date().toISOString(), hearts: 0, hearted: false });
+    if (u.main && u.treeIds.includes(demoTree.id)) demoTree.hero_photo = demoState.updates[0].photo;
     return u.notify ? 1 : 0;
   }
   const photo = u.photo instanceof File ? await uploadPhoto(tenant, u.photo) : u.photo;
@@ -264,6 +265,10 @@ export async function postUpdate(tenant: Tenant, u: { moment: string; title: str
     const r = await supabase.from('update_trees').insert(u.treeIds.map((tree_id) => ({ update_id: ins.data.id, tree_id })));
     // without its trees the post would be visible to everyone, so take it back
     if (r.error) { await supabase.from('updates').delete().eq('id', ins.data.id); throw r.error; }
+    if (u.main && photo) {
+      const m = await supabase.from('trees').update({ hero_photo: photo }).in('id', u.treeIds);
+      if (m.error) throw new AppError('main_failed');
+    }
   }
   if (!u.notify) return 0;
   const a = await supabase.rpc('announce_update', { p_update: ins.data.id, p_photo_url: photoUrl(photo) });

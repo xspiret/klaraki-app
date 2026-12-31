@@ -118,7 +118,7 @@ function TreeForm({ tree, next, taken, buyer, recipient, close, done }: { tree: 
       </section>
       <section className="card"><h2>{t('Gift', 'Δώρο')}</h2>
         {input('gift_from', t('From', 'Από'))}
-        <label className="field">{t('Message', 'Μήνυμα')}<textarea className="input" rows={3} value={f.gift_note} onChange={set('gift_note')} /></label>
+        <label className="field">{t('Dedication (printed on the certificate)', 'Αφιέρωση (γράφεται στο πιστοποιητικό)')}<textarea className="input" rows={3} value={f.gift_note} onChange={set('gift_note')} /></label>
       </section>
       {error && <p className="error" role="alert">{error}</p>}{msg && <p className="note good" role="status">{msg}</p>}
       <button className="btn btn-primary btn-block" disabled={busy}>{busy ? t('Saving…', 'Αποθήκευση…') : t('Save tree', 'Αποθήκευση δέντρου')}</button>

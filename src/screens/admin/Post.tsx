@@ -27,6 +27,7 @@ export function Post({ trees }: { trees: Tree[] }) {
   const [error, setError] = useState('');
   const [sent, setSent] = useState(0);
   const [notify, setNotify] = useState(true);
+  const [main, setMain] = useState(true);
   const [mails, setMails] = useState(0);
   const preview = useMemo(() => (photo ? URL.createObjectURL(photo) : ''), [photo]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
@@ -34,7 +35,7 @@ export function Post({ trees }: { trees: Tree[] }) {
   const target = to === 'all' ? trees : to.startsWith('row:') ? trees.filter((x) => x.row_label === to.slice(4)) : trees.filter((x) => x.id === to);
   async function send(e: FormEvent) {
     e.preventDefault(); setBusy(true); setError('');
-    try { setMails(await postUpdate(tenant!, { notify, moment: idea, title: title.trim(), body: body.trim(), author: 'Spyros', photo, treeIds: to === 'all' ? [] : target.map((x) => x.id) })); setSent(target.length); setPhoto(null); setTitle(''); setBody(''); }
+    try { setMails(await postUpdate(tenant!, { notify, main, moment: idea, title: title.trim(), body: body.trim(), author: 'Spyros', photo, treeIds: to === 'all' ? [] : target.map((x) => x.id) })); setSent(target.length); setPhoto(null); setTitle(''); setBody(''); }
     catch (err) { setError(errorText(err)); }
     setBusy(false);
   }
@@ -51,6 +52,7 @@ export function Post({ trees }: { trees: Tree[] }) {
         {rows.map((r) => <option key={r} value={`row:${r}`}>{r}</option>)}
         {trees.map((x) => <option key={x.id} value={x.id}>#{x.number} {x.tree_name ?? x.planted_for}</option>)}
       </select></label>
+      {to !== 'all' && <label className="check"><input type="checkbox" checked={main} onChange={(e) => setMain(e.target.checked)} />{t('Make it the main picture on their home screen', 'Βάλ’ τη και κύρια εικόνα στην αρχική τους')}</label>}
       <label className="check"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />{t('Send them an email too', 'Στείλε τους και email')}</label>
       {error && <p className="error" role="alert">{error}</p>}
       <button className="btn btn-primary btn-block" disabled={busy || !target.length}>{busy ? t('Sending…', 'Στέλνεται…') : t('Send to journal', 'Στείλε στο ημερολόγιο')}</button>

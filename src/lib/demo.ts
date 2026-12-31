@@ -13,8 +13,8 @@ export const demoTenant: Tenant = {
   accent_color: '#3d4a1f',
   logo_url: '/logo.png',
   contact_email: 'info@klaraki.com',
-  login_photo: '/demo/scene_grove.jpg',
-  tree_photo: '/demo/scene_dawn.jpg'
+  login_photo: 'https://klaraki.com/airo-assets/images/pages/home/family-2',
+  tree_photo: 'https://klaraki.com/airo-assets/images/pages/home/journey-field'
 };
 
 export const demoTree: Tree = {
@@ -29,7 +29,7 @@ export const demoTree: Tree = {
   row_label: 'Row 3',
   lat: 36.791412,
   lng: 21.898034,
-  hero_photo: '/demo/scene_planting.jpg',
+  hero_photo: 'https://klaraki.com/airo-assets/images/pages/home/journey-field',
   adopted_on: daysAgo(47).slice(0, 10),
   term_ends_on: '2029-12-31',
   oil_deliveries_total: 3,
@@ -48,13 +48,13 @@ export const demoAdoption: Adoption = {
 export const demoUpdates: Update[] = [
   { id: 'u1', moment: 'rain', title: 'First winter rain', author: 'Giorgos',
     body: 'The first proper rain of the season. Perfect for her new roots. We checked her stake and her ribbon is holding tight.',
-    photo: '/demo/scene_grove.jpg', created_at: daysAgo(2), hearts: 12, hearted: false },
+    photo: 'https://klaraki.com/airo-assets/images/pages/home/family-2', created_at: daysAgo(2), hearts: 12, hearted: false },
   { id: 'u2', moment: 'planted', title: 'Planted in the red earth', author: 'Anna',
     body: 'She is in the ground, in row 3, right next to the old trees. Welcome to the grove!',
-    photo: '/demo/scene_planting.jpg', created_at: daysAgo(38), hearts: 31, hearted: false },
+    photo: 'https://klaraki.com/airo-assets/images/pages/home/journey-field', created_at: daysAgo(38), hearts: 31, hearted: false },
   { id: 'u3', moment: 'grove', title: 'A quiet night in Koroni', author: 'Giorgos',
     body: 'The harvest is over and the grove is resting. Next up: blossom season in spring.',
-    photo: '/demo/scene_night.jpg', created_at: daysAgo(41), hearts: 8, hearted: false }
+    photo: 'https://klaraki.com/airo-assets/images/pages/home/journey-field', created_at: daysAgo(41), hearts: 8, hearted: false }
 ];
 
 export const demoMessages: Message[] = [

@@ -116,7 +116,7 @@ dt { color: var(--muted); } dd { font-weight: 600; text-align: right; overflow-w
 .composer { display: flex; gap: 8px; } .send { width: 52px; height: 52px; flex: none; border-radius: 12px; border: 0; background: var(--accent); color: var(--cream); display: grid; place-items: center; }
 
 /* gift */
-.solo { min-height: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; } .chips { display: flex; gap: 8px; flex-wrap: wrap; } .chip { background: #e9e1cc; border-radius: 10px; padding: 6px 12px; font-size: 14px; } .gift { position: relative; width: 210px; height: 200px; margin: 18px auto 0; }
+.solo { min-height: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; } .chips { display: flex; gap: 8px; flex-wrap: wrap; } .chip { background: #e9e1cc; border-radius: 10px; padding: 6px 12px; font-size: 14px; } .gift-photo { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 18px; margin-top: 8px; }
 
 /* admin */
 .tab-icon { position: relative; display: grid; } .count { position: absolute; top: -7px; left: 14px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--clay); color: #fff8ee; font: 700 12px/20px var(--sans); text-align: center; }
