@@ -79,3 +79,4 @@ export type Order = {
   email: string; created_at: string; paid_at: string | null;
 };
 export type Thread = { tree: Tree; last: Message };
+export type QuickReply = { id: string; title: string; body: string };

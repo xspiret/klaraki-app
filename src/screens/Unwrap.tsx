@@ -37,7 +37,7 @@ export default function Unwrap() {
       {photo && <img src={photo} alt="" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', display: 'block' }} />}
       <div className="pad">
         
-        <h1 style={{ fontSize: 38 }}>{tree.tree_name ?? t(`Tree #${tree.number}`, `Δέντρο #${tree.number}`)}</h1>
+        <h1 style={{ fontSize: 38 }}>{tree.tree_name ?? tree.planted_for ?? t(`Tree #${tree.number}`, `Δέντρο #${tree.number}`)}</h1>
         <div className="chips">
           <span className="chip">{t('Tree', 'Δέντρο')} #{tree.number}</span>
           <span className="chip">{tree.package}</span>

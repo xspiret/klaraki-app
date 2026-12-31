@@ -32,6 +32,7 @@ export default function Admin() {
       setData({ orders: [...orders], trees: [...trees], emails, threads: th }); setFailed(false);
     } catch { setFailed(true); }
   }, [tenant]);
+  useEffect(() => { if (!ok) return; const id = setInterval(load, 60000); return () => clearInterval(id); }, [ok, load]);
   useEffect(() => { if (tenant) isProducer(tenant).then((v) => { setOk(v); if (v) load(); }).catch(() => setFailed(true)); }, [tenant, load]);
 
   if (!tenant || (ok === null && !failed)) return null;

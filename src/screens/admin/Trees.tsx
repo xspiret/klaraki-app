@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AppError, importTrees, photoUrl, saveTree, uploadPhoto } from '../../lib/api';
+import { AppError, importTrees, photoUrl, postUpdate, saveTree, uploadPhoto } from '../../lib/api';
 import { useApp } from '../../lib/app-context';
 import { checkRows, parseTable } from '../../lib/csv';
 import { useI18n } from '../../lib/i18n';
@@ -13,6 +13,7 @@ function useFail() {
   return (e: unknown) => {
     const m = (e as AppError)?.code === 'demo' ? 'demo' : (e as { message?: string })?.message ?? '';
     if (m === 'demo') return t('The demo can’t add trees.', 'Στη δοκιμαστική έκδοση δεν προστίθενται δέντρα.');
+    if ((e as AppError)?.code === 'email_failed') return t('Saved, but the email didn’t go out.', 'Αποθηκεύτηκε, αλλά το email δεν έφυγε.');
     if (m.includes('bad_email')) return t('One of the emails isn’t right.', 'Κάποιο email δεν είναι σωστό.');
     if (m.includes('trees_code_key')) return t('Another tree already has that code.', 'Αυτόν τον κωδικό τον έχει άλλο δέντρο.');
     return `${t('It wasn’t saved. Try again.', 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')} ${m}`;
@@ -37,7 +38,7 @@ export function Trees({ d, done }: { d: Data; done: () => Promise<void> }) {
     <input className="input" type="search" aria-label={t('Search', 'Αναζήτηση')} placeholder={t('Name, number, email or code', 'Όνομα, αριθμός, email ή κωδικός')} value={q} onChange={(e) => setQ(e.target.value)} />
     {show && <p className="note">{show === 'ending' ? t('Showing adoptions that end soon or have ended.', 'Βλέπεις όσες λήγουν σύντομα ή έληξαν.') : t('Showing trees without an email.', 'Βλέπεις όσα δεν έχουν email.')} <button className="link" onClick={() => setParams({})}>{t('Show all', 'Δείξε όλα')}</button></p>}
     <div className="card list">
-      {list.map((x) => { const m = termOf(x); return <button key={x.id} onClick={() => setEdit(x)}><span className="grow"><b>#{x.number} {x.tree_name}</b><span className="muted clip">{mail(x.id, true) || mail(x.id, false) || t('no email', 'χωρίς email')}</span></span><span className="muted">{m.left === null ? '' : m.state === 'ended' ? t('ended', 'έληξε') : t(`${num(m.left)} days`, `${num(m.left)} μέρες`)}</span></button>; })}
+      {list.map((x) => { const m = termOf(x); return <button key={x.id} onClick={() => setEdit(x)}><span className="grow"><b>#{x.number} {x.tree_name ?? x.planted_for}</b><span className="muted clip">{mail(x.id, true) || mail(x.id, false) || t('no email', 'χωρίς email')}</span></span><span className="muted">{m.left === null ? '' : m.state === 'ended' ? t('ended', 'έληξε') : t(`${num(m.left)} days`, `${num(m.left)} μέρες`)}</span></button>; })}
       {list.length === 0 && <p className="muted">{d.trees.length ? t('Nothing matches.', 'Δεν βρέθηκε κάτι.') : t('No trees yet. Add one, or paste your list below.', 'Δεν υπάρχουν δέντρα. Πρόσθεσε ένα ή βάλε τη λίστα σου παρακάτω.')}</p>}
     </div>
     <button className="link" aria-expanded={showImport} onClick={() => setImport(!showImport)}>{t('Add many from a spreadsheet', 'Πρόσθεσε πολλά από Excel')}</button>
@@ -58,6 +59,7 @@ function TreeForm({ tree, next, taken, buyer, recipient, close, done }: { tree: 
     total: String(tree?.oil_deliveries_total ?? 0), sent: String(tree?.oil_deliveries_done ?? 0)
   });
   const [photo, setPhoto] = useState<File | null>(null);
+  const [tell, setTell] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
@@ -72,6 +74,7 @@ function TreeForm({ tree, next, taken, buyer, recipient, close, done }: { tree: 
     if (f.term_ends_on <= f.adopted_on) { setError(t('The end must be after the start.', 'Η λήξη πρέπει να είναι μετά την έναρξη.')); return; }
     setBusy(true);
     try {
+      const path = photo ? await uploadPhoto(tenant!, photo) : null;
       if (!tree) {
         await importTrees(tenant!, [{ ...f, buyer_email: f.buyer, recipient_email: f.recipient, oil_deliveries_total: f.total, lat: g ? String(g[0]) : '', lng: g ? String(g[1]) : '' }]);
         await done(); close(); return;
@@ -80,9 +83,10 @@ function TreeForm({ tree, next, taken, buyer, recipient, close, done }: { tree: 
         tree_name: f.tree_name.trim() || null, package: f.package, planted_for: f.planted_for.trim() || null, gift_from: f.gift_from.trim() || null, gift_note: f.gift_note.trim() || null,
         adopted_on: f.adopted_on, term_ends_on: f.term_ends_on, planted_on: f.planted_on || null, row_label: f.row_label.trim() || null,
         lat: g?.[0] ?? null, lng: g?.[1] ?? null, oil_deliveries_total: Number(f.total) || 0, oil_deliveries_done: Number(f.sent) || 0,
-        ...(photo ? { hero_photo: await uploadPhoto(tenant!, photo) } : {})
+        ...(path ? { hero_photo: path } : {})
       }, f.buyer, f.recipient);
-      setMsg(t('Saved', 'Αποθηκεύτηκε')); await done();
+      if (path && tell) await postUpdate(tenant!, { moment: 'grove', title: 'A new photo of your tree', body: 'Here is how your tree looks today. Warm greetings from Koroni!', author: 'Spyros', photo: path, treeIds: [tree.id], notify: true });
+      setPhoto(null); setMsg(path && tell ? t('Saved, and the customer was told', 'Αποθηκεύτηκε και ενημερώθηκε ο πελάτης') : t('Saved', 'Αποθηκεύτηκε')); await done();
     } catch (err) { setError(fail(err)); }
     setBusy(false);
   }
@@ -90,11 +94,12 @@ function TreeForm({ tree, next, taken, buyer, recipient, close, done }: { tree: 
     () => setError(t('Your phone didn’t give a location.', 'Το κινητό δεν έδωσε τοποθεσία.')), { enableHighAccuracy: true, timeout: 15000 });
   return <>
     <button className="link" onClick={close}>{t('Back to all trees', 'Πίσω σε όλα τα δέντρα')}</button>
-    <h1>{tree ? `#${tree.number} ${tree.tree_name ?? ''}` : t('Add a tree', 'Νέο δέντρο')}</h1>
+    <h1>{tree ? `#${tree.number} ${tree.tree_name ?? tree.planted_for ?? ''}` : t('Add a tree', 'Νέο δέντρο')}</h1>
     <form className="inline-form" onSubmit={save} onChange={() => setMsg('')}>
       <section className="card"><h2>{t('Who it belongs to', 'Σε ποιον ανήκει')}</h2>
         {!tree && input('number', t('Tree number', 'Αριθμός δέντρου'), { required: true, inputMode: 'numeric', pattern: '[0-9]+' })}
-        {input('tree_name', t('Name on the tree', 'Όνομα στο δέντρο'), { required: true })}
+        {input('tree_name', t('Name of the tree, if it has one', 'Όνομα δέντρου, αν έχει'), {})}
+        {input('planted_for', t('Planted for, the big name on the certificate', 'Αφιερωμένο σε, το μεγάλο όνομα στο πιστοποιητικό'), { required: true })}
         {input('buyer', t('Buyer’s email', 'Email αγοραστή'), { type: 'email' })}
         {input('recipient', t('Gift recipient’s email, if you have it', 'Email αυτού που πήρε το δώρο, αν το έχεις'), { type: 'email' })}
         <p className="hint">{t('They see the tree when they sign up with this email. An email you remove loses access.', 'Βλέπουν το δέντρο όταν γραφτούν με αυτό το email. Αν σβήσεις ένα email, χάνει την πρόσβαση.')}</p>
@@ -109,9 +114,10 @@ function TreeForm({ tree, next, taken, buyer, recipient, close, done }: { tree: 
         <div className="two">{input('planted_on', t('Planted on', 'Φυτεύτηκε στις'), { type: 'date' })}{input('row_label', t('Row or spot', 'Σειρά ή θέση'))}</div>
         {input('gps', 'GPS')}<button type="button" className="btn btn-ghost btn-s" onClick={here}>{t('Use where I’m standing', 'Βάλε το σημείο που στέκομαι')}</button>
         {tree && <label className="photo-drop">{photo || tree.hero_photo ? <img src={photo ? URL.createObjectURL(photo) : photoUrl(tree.hero_photo)!} alt="" /> : <span>{t('Add a photo of this tree', 'Βάλε φωτογραφία του δέντρου')}</span>}<input className="sr" type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} /></label>}
+        {photo && <label className="check"><input type="checkbox" checked={tell} onChange={(e) => setTell(e.target.checked)} />{t('Add it to their journal and send an email', 'Βάλ’ την στο ημερολόγιό του και στείλε email')}</label>}
       </section>
       <section className="card"><h2>{t('Gift', 'Δώρο')}</h2>
-        {input('planted_for', t('Planted for', 'Αφιερωμένο σε'))}{input('gift_from', t('From', 'Από'))}
+        {input('gift_from', t('From', 'Από'))}
         <label className="field">{t('Message', 'Μήνυμα')}<textarea className="input" rows={3} value={f.gift_note} onChange={set('gift_note')} /></label>
       </section>
       {error && <p className="error" role="alert">{error}</p>}{msg && <p className="note good" role="status">{msg}</p>}
@@ -132,7 +138,7 @@ function Import({ done }: { done: () => Promise<void> }) {
   return (
     <section className="card">
       <p>{t('Copy the rows from Excel and paste them here. The first row holds these column names:', 'Αντίγραψε τις γραμμές από το Excel και επικόλλησέ τες εδώ. Η πρώτη γραμμή έχει αυτά τα ονόματα στηλών:')}</p>
-      <p className="select">number, code, package, tree_name, buyer_email, recipient_email, gift_from, gift_note, adopted_on, term_ends_on, oil_deliveries_total</p>
+      <p className="select">number, code, package, planted_for, tree_name, buyer_email, recipient_email, gift_from, gift_note, adopted_on, term_ends_on, oil_deliveries_total</p>
       <p className="hint">{t('Dates like 2026-11-20. Doing it again updates the same trees.', 'Ημερομηνίες όπως 2026-11-20. Αν το ξανακάνεις, ενημερώνονται τα ίδια δέντρα.')}</p>
       <textarea className="input" rows={6} aria-label={t('Rows', 'Γραμμές')} value={text} onChange={(e) => { setText(e.target.value); setMsg(''); }} />
       {problems.slice(0, 5).map((p) => <p key={p} className="error">{p}</p>)}

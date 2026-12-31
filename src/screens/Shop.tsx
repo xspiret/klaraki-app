@@ -94,7 +94,7 @@ export default function Shop() {
             <div key={p.id} className="renew">
               <div><b>{lang === 'el' ? p.name_el : p.name_en}</b><p className="muted">{lang === 'el' ? p.about_el : p.about_en}</p></div>
               {mine.length > 1 && <label className="field">{t('Which tree', 'Ποιο δέντρο')}
-                <select className="input" value={tree.id} onChange={(e) => setTreeId(e.target.value)}>{mine.map((x) => <option key={x.tree.id} value={x.tree.id}>{x.tree.tree_name ?? `#${x.tree.number}`}</option>)}</select></label>}
+                <select className="input" value={tree.id} onChange={(e) => setTreeId(e.target.value)}>{mine.map((x) => <option key={x.tree.id} value={x.tree.id}>{x.tree.tree_name ?? x.tree.planted_for ?? `#${x.tree.number}`}</option>)}</select></label>}
               <dl className="facts">
                 <div><dt>{t('Now until', 'Τώρα έως')}</dt><dd>{date(tree.term_ends_on!)}</dd></div>
                 <div><dt>{t('After renewal', 'Μετά την ανανέωση')}</dt><dd>{date(base.toISOString())}</dd></div>

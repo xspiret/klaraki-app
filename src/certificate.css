@@ -1,0 +1,31 @@
+/* Measured from the certificate on klaraki.com. Keep the two the same. */
+.kcert-wrap { width: 100%; overflow: hidden; box-shadow: 0 6px 26px rgba(0,0,0,.12); }
+.kcert { position: relative; width: 297mm; height: 210mm; overflow: hidden; background: #f7f1e5; color: #3f4a26; font: 400 16px/1.5 Lato, sans-serif; transform-origin: 0 0; text-align: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.kcert h2 { color: inherit; text-wrap: nowrap; }
+.kcert .b1 { position: absolute; inset: 7.5mm; border: 1.2mm solid #3f4a26; }
+.kcert .b2 { position: absolute; inset: 10.5mm; border: .35mm solid #c8902a; }
+.kcert .in-page { position: absolute; inset: 10.5mm; }
+.kcert .leaf { display: block; flex: none; background: url(/logo.png) no-repeat 0 50% / auto 100%; }
+.kcert .wm { position: absolute; width: 62mm; height: 79mm; opacity: .07; }
+.kcert .tl { left: -14mm; top: -10mm; transform: rotate(-28deg); } .kcert .br { right: -16mm; bottom: -14mm; transform: rotate(152deg); }
+.kcert .logo { position: absolute; top: 11mm; width: 100%; display: flex; align-items: center; justify-content: center; gap: 3mm; font: 700 31pt/1 'Playfair Display', serif; } .kcert .logo .leaf { width: 12mm; height: 15mm; }
+.kcert .kicker { position: absolute; top: 33.5mm; width: 100%; font-weight: 700; letter-spacing: 1.78mm; color: #c8902a; text-transform: uppercase; }
+.kcert .title { position: absolute; top: 39mm; width: 100%; font: 700 47pt/1.15 'Playfair Display', serif; }
+.kcert .intro { position: absolute; top: 63.5mm; width: 100%; font-size: 13.5pt; line-height: 1.5; color: #4a4a3a; }
+.kcert .name { position: absolute; left: 30mm; right: 30mm; top: 69mm; height: 30mm; font-family: 'Great Vibes', cursive; line-height: 1.25; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+.kcert .rule { position: absolute; left: 50%; top: 101mm; width: 139mm; margin-left: -69.5mm; border-top: .45mm solid #c8902a; }
+.kcert .treename { position: absolute; top: 114mm; width: 100%; font-size: 10.5pt; color: #6b6b57; } .kcert .treename i { font-family: 'Playfair Display', serif; }
+.kcert .info { position: absolute; top: 121.5mm; width: 100%; display: flex; justify-content: center; } .kcert .col { padding: 0 7mm; } .kcert .col + .col { border-left: .25mm solid #d9cdb4; }
+.kcert .lbl { font-size: 9.5pt; line-height: 1.5; font-weight: 700; letter-spacing: 1.01mm; color: #c8902a; text-transform: uppercase; } .kcert .val { margin-top: 2mm; font-size: 14pt; line-height: 1.5; font-weight: 700; color: #2f3420; white-space: nowrap; }
+.kcert .sign { position: absolute; left: 14mm; bottom: 10mm; width: 62mm; } .kcert .s { font: 400 30pt/1.1 'Great Vibes', cursive; padding-bottom: .5mm; border-bottom: .3mm solid #3f4a26; white-space: nowrap; } .kcert .c { margin-top: 2mm; font-size: 10pt; line-height: 1.5; letter-spacing: .49mm; color: #4a4a3a; text-transform: uppercase; text-align: left; }
+.kcert .seal { position: absolute; left: 50%; bottom: 7mm; width: 31mm; height: 31mm; margin-left: -15.5mm; border: .3mm solid #c8902a; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.kcert .in { width: 28.5mm; height: 28.5mm; border: 1.3mm solid #c8902a; border-radius: 50%; background: #3f4a26; display: flex; flex-direction: column; align-items: center; justify-content: center; } .kcert .in .leaf { width: 7mm; height: 9mm; }
+.kcert .k { margin-top: 1mm; font-size: 6.5pt; line-height: 1.5; font-weight: 700; letter-spacing: .41mm; color: #f7f1e5; } .kcert .y { font: 700 12pt/1.1 'Playfair Display', serif; color: #c8902a; }
+.kcert .site { position: absolute; right: 14mm; bottom: 11mm; text-align: right; } .kcert .u { font-size: 14.5pt; line-height: 1.5; font-weight: 700; } .kcert .t { margin-top: 1.5mm; font-size: 10pt; line-height: 1.5; letter-spacing: .25mm; color: #4a4a3a; }
+@media print {
+  @page { size: A4 landscape; margin: 0; }
+  body:has(.kcert) * { visibility: hidden; } .kcert, .kcert * { visibility: visible !important; }
+  body:has(.kcert) .content > :not(.kcert-wrap), body:has(.kcert) .nav { display: none !important; }
+  .shell { display: block !important; } .content { padding: 0 !important; max-width: none !important; }
+  .kcert-wrap { position: fixed; inset: 0; height: 210mm !important; box-shadow: none; } .kcert { transform: none !important; }
+}

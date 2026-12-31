@@ -108,9 +108,6 @@ dt { color: var(--muted); } dd { font-weight: 600; text-align: right; overflow-w
 
 /* certificate */
 .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #e2d7bb; border-radius: 14px; padding: 4px; } .seg button { min-height: 44px; border: 0; border-radius: 11px; background: transparent; font-weight: 600; color: #57523a; } .seg .on { background: var(--paper); color: var(--accent); }
-.cert { background: var(--paper); border: 1px solid var(--line); padding: 12px; } .cert-in { border: 1.5px solid #b9a67c; padding: 34px 22px 26px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
-.cert-logo { height: 58px; } .cert-kind { font: italic 400 19px var(--serif); color: var(--muted); } .cert-name { font: 800 clamp(32px, 8vw, 46px)/1.08 var(--serif); color: var(--accent); overflow-wrap: anywhere; } .cert-sign { font: italic 400 18px var(--serif); color: var(--accent); }
-.cert-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 32px; } .cert-meta span { display: block; font-size: 14px; color: var(--muted); } .cert-qr { display: flex; align-items: center; gap: 14px; text-align: left; font-size: 14px; } .cert-qr img { width: 88px; height: 88px; image-rendering: pixelated; mix-blend-mode: multiply; }
 .story { width: 270px; height: 480px; margin: 0 auto; background: #55692a; color: #fffaf0; display: flex; flex-direction: column; } .story img { width: 100%; flex: 1; min-height: 0; object-fit: cover; } .story-blank { flex: 1; background: #7e9445; } .story > div { padding: 22px; } .story-name { font: 800 30px/1.08 var(--serif); margin-bottom: 6px; } .story-url { margin-top: 16px; font-weight: 600; color: #fbe7a1; }
 
 /* messages */
@@ -128,4 +125,3 @@ dt { color: var(--muted); } dd { font-weight: 600; text-align: right; overflow-w
 .note .link { padding: 0; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; scroll-behavior: auto !important; } }
-@media print { @page { size: A4; margin: 14mm; } .nav, .seg, .btn, .hint, .demo-note, .content > h1 { display: none !important; } .shell { display: block; } .content { padding: 0; max-width: none; } body { background: #fff; } .cert { border: 0; } .cert-in { padding: 90px 40px; gap: 28px; } }

@@ -69,6 +69,7 @@ export function useErrorText() {
       case 'same_password': return t('Choose a password you haven’t used here before.', 'Βάλε κωδικό διαφορετικό από τον προηγούμενο.');
       case 'too_many': return t('Too many tries. Wait a little and try again.', 'Πολλές προσπάθειες. Περίμενε λίγο και δοκίμασε ξανά.');
       case 'code_not_found': return t('We couldn’t find that code. Check your certificate or gift email.', 'Δεν βρήκαμε αυτόν τον κωδικό. Δες το πιστοποιητικό ή το email του δώρου.');
+      case 'email_failed': return t('The photo was posted, but the emails didn’t go out.', 'Η φωτογραφία ανέβηκε, αλλά τα email δεν έφυγαν.');
       case 'sold_out': return t('Not enough boxes left. Try fewer, or come back next harvest.', 'Δεν έχουν μείνει αρκετά κουτιά. Δοκίμασε λιγότερα ή έλα στην επόμενη συγκομιδή.');
       case 'no_shipping': return t('We don’t ship to that country yet.', 'Δεν στέλνουμε ακόμη σε αυτή τη χώρα.');
       case 'not_available': return t('This isn’t available right now.', 'Δεν είναι διαθέσιμο αυτή τη στιγμή.');

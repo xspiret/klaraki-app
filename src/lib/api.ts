@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import { demoAdoption, demoMessages, demoOrders, demoProducts, demoRates, demoTenant, demoTree, demoUpdates } from './demo';
-import type { Adoption, Message, Order, Product, Rate, Tenant, Thread, Tree, Update } from './types';
+import type { Adoption, Message, Order, Product, QuickReply, Rate, Tenant, Thread, Tree, Update } from './types';
 
 export type MyTree = { tree: Tree; adoption: Adoption };
 
@@ -249,20 +249,37 @@ export async function tenantTrees(tenant: Tenant): Promise<Tree[]> {
   return data as Tree[];
 }
 
-export async function postUpdate(tenant: Tenant, u: { moment: string; title: string; body: string; author: string; photo: File | null; treeIds: string[] }) {
+/** Publishes a post. With notify, returns how many people will get an email about it. */
+export async function postUpdate(tenant: Tenant, u: { moment: string; title: string; body: string; author: string; photo: File | string | null; treeIds: string[]; notify?: boolean }): Promise<number> {
   if (!supabase) {
     demoState.updates.unshift({ id: crypto.randomUUID(), moment: u.moment, title: u.title, body: u.body, author: u.author,
-      photo: u.photo ? URL.createObjectURL(u.photo) : null, created_at: new Date().toISOString(), hearts: 0, hearted: false });
-    return;
+      photo: u.photo instanceof File ? URL.createObjectURL(u.photo) : u.photo, created_at: new Date().toISOString(), hearts: 0, hearted: false });
+    return u.notify ? 1 : 0;
   }
-  const photo = u.photo ? await uploadPhoto(tenant, u.photo) : null;
+  const photo = u.photo instanceof File ? await uploadPhoto(tenant, u.photo) : u.photo;
   const ins = await supabase.from('updates').insert({ tenant_id: tenant.id, moment: u.moment, title: u.title, body: u.body, author: u.author, photo })
     .select('id').single();
   if (ins.error) throw ins.error;
   if (u.treeIds.length) {
     const r = await supabase.from('update_trees').insert(u.treeIds.map((tree_id) => ({ update_id: ins.data.id, tree_id })));
-    if (r.error) throw r.error;
+    // without its trees the post would be visible to everyone, so take it back
+    if (r.error) { await supabase.from('updates').delete().eq('id', ins.data.id); throw r.error; }
   }
+  if (!u.notify) return 0;
+  const a = await supabase.rpc('announce_update', { p_update: ins.data.id, p_photo_url: photoUrl(photo) });
+  if (a.error) throw new AppError('email_failed');
+  return a.data as number;
+}
+export async function newsEmails(): Promise<boolean> {
+  if (!supabase) return true;
+  const { data } = await supabase.from('email_prefs').select('news').maybeSingle();
+  return data?.news ?? true;
+}
+export async function setNewsEmails(news: boolean) {
+  if (!supabase) return;
+  const me = (await supabase.auth.getSession()).data.session?.user.id;
+  const { error } = await supabase.from('email_prefs').upsert({ user_id: me, news });
+  if (error) throw error;
 }
 
 
@@ -344,4 +361,27 @@ export async function savePicture(tenant: Tenant, slot: 'login_photo' | 'tree_ph
     if (error || !data?.length) throw error ?? new Error('not saved');
   }
   return path;
+}
+
+const demoReplies: QuickReply[] = [{ id: 'q1', title: 'Φύτευση', body: 'Hello! We plant the young trees in early 2027, between January and March, depending on the weather.' }];
+export async function quickReplies(tenant: Tenant): Promise<QuickReply[]> {
+  if (!supabase) return [...demoReplies];
+  const { data, error } = await supabase.from('quick_replies').select('id, title, body').eq('tenant_id', tenant.id).order('created_at').order('title');
+  if (error) throw error;
+  return data;
+}
+export async function saveReply(tenant: Tenant, r: { id?: string; title: string; body: string }) {
+  if (!supabase) {
+    const old = demoReplies.find((x) => x.id === r.id);
+    if (old) Object.assign(old, r); else demoReplies.push({ ...r, id: crypto.randomUUID() });
+    return;
+  }
+  const q = supabase.from('quick_replies');
+  const { error } = r.id ? await q.update({ title: r.title, body: r.body }).eq('id', r.id) : await q.insert({ tenant_id: tenant.id, title: r.title, body: r.body });
+  if (error) throw error;
+}
+export async function deleteReply(id: string) {
+  if (!supabase) { demoReplies.splice(demoReplies.findIndex((x) => x.id === id), 1); return; }
+  const { error } = await supabase.from('quick_replies').delete().eq('id', id);
+  if (error) throw error;
 }

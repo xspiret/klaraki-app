@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { changePassword, deleteAccount, isProducer, signOut } from '../lib/api';
+import { changePassword, deleteAccount, isProducer, newsEmails, setNewsEmails, signOut } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { LangSwitch, useI18n } from '../lib/i18n';
 import { isDemo } from '../lib/supabase';
@@ -21,6 +21,9 @@ export default function Account() {
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [news, setNews] = useState<boolean | null>(null);
+  useEffect(() => { newsEmails().then(setNews).catch(() => {}); }, []);
+  async function toggleNews(v: boolean) { setNews(v); try { await setNewsEmails(v); } catch { setNews(!v); } }
   useEffect(() => { if (tenant) isProducer(tenant).then(setGrower).catch(() => {}); }, [tenant]);
   if (!user || !tenant) return null;
 
@@ -45,7 +48,7 @@ export default function Account() {
         <h2>{t('My trees', 'Τα δέντρα μου')}</h2>
         <div className="list">
           {trees?.map(({ tree }) => { const left = termOf(tree).left; return (
-            <Link key={tree.id} to="/" onClick={() => setCurrent(tree.id)}><span className="grow"><b>{tree.tree_name ?? `#${tree.number}`}</b><span className="muted">#{tree.number}{left !== null ? `, ${t(`${num(left)} days left`, `${num(left)} μέρες ακόμη`)}` : ''}</span></span><IconChevron size={18} /></Link>
+            <Link key={tree.id} to="/" onClick={() => setCurrent(tree.id)}><span className="grow"><b>{tree.tree_name ?? tree.planted_for ?? `#${tree.number}`}</b><span className="muted">#{tree.number}{left !== null ? `, ${t(`${num(left)} days left`, `${num(left)} μέρες ακόμη`)}` : ''}</span></span><IconChevron size={18} /></Link>
           ); })}
           <Link to="/claim"><span className="grow">{t('Add a tree with a code', 'Πρόσθεσε δέντρο με κωδικό')}</span><IconChevron size={18} /></Link>
         </div>
@@ -59,6 +62,8 @@ export default function Account() {
           {grower && <Link to="/admin"><span className="grow"><b>{t('Grower tools', 'Διαχείριση ελαιώνα')}</b></span><IconChevron size={18} /></Link>}
         </div>
       </section>
+
+      {news !== null && <section className="card"><label className="check"><input type="checkbox" checked={news} onChange={(e) => toggleNews(e.target.checked)} />{t('Email me when there is a new photo from the grove', 'Στείλε μου email όταν μπαίνει νέα φωτογραφία')}</label></section>}
 
       <section className="card">
         <h2>{t('Security', 'Ασφάλεια')}</h2>

@@ -22,6 +22,8 @@ Never commit customer lists or secret keys: this repository is public.
 7. **Customers**: Admin > Trees. Keep the codes customers already have.
 8. **Shop**: Admin > Oil boxes and prices. Set boxes for the app (starts at 0) and confirm the renewal price (hidden until you do).
 
+9. **Message emails**: Supabase > Integrations > Vault: add a secret named `resend_api_key` with a Resend key (sending access only).
+
 ## Known limits
 - New klaraki.com orders do not arrive by themselves: import them.
 - Website and app count stock separately.

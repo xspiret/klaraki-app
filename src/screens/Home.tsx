@@ -49,7 +49,7 @@ export default function Home() {
   if (!current || !tree || !tenant) return null;
   const season = SEASONS.findIndex((s) => s.months.includes(new Date().getMonth()));
   const term = termOf(tree);
-  const name = tree.tree_name ?? t(`Tree #${tree.number}`, `Δέντρο #${tree.number}`);
+  const name = tree.tree_name ?? tree.planted_for ?? t(`Tree #${tree.number}`, `Δέντρο #${tree.number}`);
   const place = tenant.location?.split(',')[0] ?? '';
   const photo = photoUrl(tree.hero_photo) ?? photoUrl(tenant.tree_photo);
   const oilLeft = tree.oil_deliveries_total - tree.oil_deliveries_done;
@@ -65,7 +65,7 @@ export default function Home() {
       <div className="topbar mob"><Logo height={38} /></div>
       {trees && trees.length > 1 && (
         <div className="tree-pick" role="group" aria-label={t('Choose tree', 'Διάλεξε δέντρο')}>
-          {trees.map((x) => <button key={x.tree.id} className={`pick${x.tree.id === tree.id ? ' on' : ''}`} aria-pressed={x.tree.id === tree.id} onClick={() => setCurrent(x.tree.id)}>{x.tree.tree_name ?? `#${x.tree.number}`}</button>)}
+          {trees.map((x) => <button key={x.tree.id} className={`pick${x.tree.id === tree.id ? ' on' : ''}`} aria-pressed={x.tree.id === tree.id} onClick={() => setCurrent(x.tree.id)}>{x.tree.tree_name ?? x.tree.planted_for ?? `#${x.tree.number}`}</button>)}
         </div>
       )}
       <div className="home">

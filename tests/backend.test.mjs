@@ -162,6 +162,48 @@ test('messages stay between the family and the grove', async () => {
   assert.equal((await eve.c.from('messages').select('*')).data.length, 0);
   assert.ifError((await owner.c.from('messages').insert({ tenant_id: T, tree_id: t.id, sender: owner.id, from_grove: true, body: 'hello' })).error);
 });
+test('message emails: grove is told, customer is told, no floods, text is escaped', async () => {
+  const sent = async () => (await admin.from('test_outbox').select('*').order('id')).data;
+  await admin.from('test_outbox').delete().gt('id', 0);
+  const p = await person('writer'); const number = n + 5;
+  await owner.c.rpc('import_trees', { p_tenant: T, p_rows: [{ number, package: 'New Roots', tree_name: 'W', buyer_email: p.email, term_ends_on: '2029-12-31' }] });
+  await p.c.rpc('link_my_trees'); const id = (await tree(number)).id;
+  const say = (who, body, from_grove = false) => who.c.from('messages').insert({ tenant_id: T, tree_id: id, sender: who.id, from_grove, body });
+  assert.ifError((await say(p, 'Hi <img src=x onerror=1>')).error); assert.ifError((await say(p, 'and one more')).error);
+  let m = await sent(); assert.equal(m.length, 1); assert.equal(m[0].body.to, 'info@klaraki.com'); assert.ok(m[0].body.html.includes('&lt;img')); assert.ok(!m[0].body.html.includes('<img'));
+  assert.ifError((await say(owner, 'Welcome', true)).error);
+  m = await sent(); assert.equal(m.length, 2); assert.equal(m[1].body.to, p.email); assert.ok(!JSON.stringify(m[1].body).includes(owner.email));
+  for (let i = 0; i < 28; i++) await say(p, 'x' + i);
+  assert.ok((await say(p, 'too much')).error);
+  assert.equal((await p.c.from('quick_replies').select('*')).data.length, 0); assert.ok((await p.c.from('quick_replies').insert({ tenant_id: T, title: 'a', body: 'b' })).error);
+  assert.ok((await owner.c.from('quick_replies').select('*')).data.length >= 5);
+});
+test('photo emails: right people, once each, opt-out, daily cap, growers only', async () => {
+  const box = async () => (await admin.from('test_outbox').select('*').order('id')).data.filter((m) => Array.isArray(m.body));
+  await admin.from('test_outbox').delete().gt('id', 0); await admin.from('news_queue').delete().gt('id', 0);
+  const a = await person('foto'), b = await person('gift'), c = await person('mute'); const N = n + 7;
+  await owner.c.rpc('import_trees', { p_tenant: T, p_rows: [
+    { number: N, package: 'New Roots', planted_for: 'A', buyer_email: a.email, recipient_email: b.email, term_ends_on: '2029-12-31' },
+    { number: N + 1, package: 'New Roots', planted_for: 'C', buyer_email: c.email, term_ends_on: '2029-12-31' }] });
+  for (const p of [a, b, c]) assert.equal((await p.c.rpc('link_my_trees')).data, 1);
+  assert.ifError((await c.c.from('email_prefs').upsert({ user_id: c.id, news: false })).error);
+  const post = async (trees) => { const u = (await owner.c.from('updates').insert({ tenant_id: T, title: 'T<b>', body: 'hi' }).select('id').single()).data; if (trees) assert.ifError((await owner.c.from('update_trees').insert(trees.map((tree_id) => ({ update_id: u.id, tree_id })))).error); return u.id; };
+  const one = await post([(await tree(N)).id]);
+  assert.ok((await a.c.rpc('announce_update', { p_update: one })).error); assert.ok((await a.c.rpc('send_news')).error); assert.ok(!(await a.c.from('news_queue').select('*')).data?.length);
+  assert.equal((await owner.c.rpc('announce_update', { p_update: one, p_photo_url: 'https://x.test/p.jpg' })).data, 2);
+  assert.equal((await owner.c.rpc('announce_update', { p_update: one })).data, 0, 'never twice');
+  let m = (await box()).flatMap((x) => x.body); assert.deepEqual(m.map((x) => x.to).sort(), [a.email, b.email].sort()); assert.ok(m[0].html.includes('https://x.test/p.jpg') && m[0].html.includes('T&lt;b&gt;'));
+  const muted = await post([(await tree(N + 1)).id]); assert.equal((await owner.c.rpc('announce_update', { p_update: muted })).data, 0);
+  assert.equal((await a.c.from('updates').select('id').eq('id', muted)).data.length, 0);
+  const all = await post(null); for (const p of [a, b, c]) assert.equal((await p.c.from('updates').select('id').eq('id', all)).data.length, 1, 'a post for everyone');
+  assert.equal((await b.c.from('updates').select('id').eq('id', one)).data.length, 1); assert.equal((await c.c.from('updates').select('id').eq('id', one)).data.length, 0);
+  // fill the day: the next one waits in the queue
+  const fill = []; for (let i = 0; i < 34; i++) fill.push(await post([(await tree(N)).id]));
+  await admin.from('news_queue').insert(fill.flatMap((u) => [a, b].map((p) => ({ update_id: u, user_id: p.id, sent_at: new Date().toISOString() }))));
+  const late = await post([(await tree(N)).id]); const before = (await box()).length;
+  assert.equal((await owner.c.rpc('announce_update', { p_update: late })).data, 2); assert.equal((await box()).length, before);
+  assert.equal((await admin.from('news_queue').select('id').is('sent_at', null)).data.length, 2);
+});
 test('password reset by code; deleting the account keeps the order', async () => {
   const c = createClient(URL, ANON, opt); await fetch(MAIL + '/api/v1/messages', { method: 'DELETE' });
   assert.ifError((await c.auth.resetPasswordForEmail(ana.email)).error);

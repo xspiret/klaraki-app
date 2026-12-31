@@ -26,19 +26,21 @@ export function Post({ trees }: { trees: Tree[] }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState(0);
+  const [notify, setNotify] = useState(true);
+  const [mails, setMails] = useState(0);
   const preview = useMemo(() => (photo ? URL.createObjectURL(photo) : ''), [photo]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   const rows = [...new Set(trees.map((x) => x.row_label).filter(Boolean))] as string[];
   const target = to === 'all' ? trees : to.startsWith('row:') ? trees.filter((x) => x.row_label === to.slice(4)) : trees.filter((x) => x.id === to);
   async function send(e: FormEvent) {
     e.preventDefault(); setBusy(true); setError('');
-    try { await postUpdate(tenant!, { moment: idea, title: title.trim(), body: body.trim(), author: 'Spyros', photo, treeIds: to === 'all' ? [] : target.map((x) => x.id) }); setSent(target.length); setPhoto(null); setTitle(''); setBody(''); }
+    try { setMails(await postUpdate(tenant!, { notify, moment: idea, title: title.trim(), body: body.trim(), author: 'Spyros', photo, treeIds: to === 'all' ? [] : target.map((x) => x.id) })); setSent(target.length); setPhoto(null); setTitle(''); setBody(''); }
     catch (err) { setError(errorText(err)); }
     setBusy(false);
   }
   return <>
     <h1>{t('Send a photo', 'Στείλε φωτογραφία')}</h1>
-    {sent > 0 && <p className="note good" role="status">{t(`It’s now in the journal of ${sent} trees.`, `Μπήκε στο ημερολόγιο. Δέντρα: ${sent}.`)}</p>}
+    {sent > 0 && <p className="note good" role="status">{t(`It’s now in the journal of ${sent} trees.`, `Μπήκε στο ημερολόγιο. Δέντρα: ${sent}.`)}{notify && ` ${mails === 0 ? t('Nobody has an account yet, so no email was sent.', 'Κανείς δεν έχει ακόμη λογαριασμό, οπότε δεν έφυγε email.') : t(`Emails: ${mails}.`, `Email: ${mails}.`)}`}{mails > 70 && ` ${t('They go out 70 a day.', 'Φεύγουν 70 την ημέρα.')}`}</p>}
     <form className="inline-form" onSubmit={send}>
       <label className="photo-drop">{preview ? <img src={preview} alt="" /> : <><IconCamera size={34} /><b>{t('Take or choose a photo', 'Τράβηξε ή διάλεξε φωτογραφία')}</b></>}<input className="sr" type="file" accept="image/*" onChange={(e) => { setPhoto(e.target.files?.[0] ?? null); setSent(0); }} /></label>
       <div className="tree-pick" role="group" aria-label={t('What it shows', 'Τι δείχνει')}>{IDEAS.map((m) => <button type="button" key={m.id} className={`pick${idea === m.id ? ' on' : ''}`} aria-pressed={idea === m.id} onClick={() => { setIdea(m.id); setTitle(m.title); setBody(m.body); setSent(0); }}>{t(...m.label)}</button>)}</div>
@@ -47,8 +49,9 @@ export function Post({ trees }: { trees: Tree[] }) {
       <label className="field">{t('Who sees it', 'Ποιοι το βλέπουν')}<select className="input" value={to} onChange={(e) => setTo(e.target.value)}>
         <option value="all">{t('Everyone', 'Όλοι')} ({trees.length})</option>
         {rows.map((r) => <option key={r} value={`row:${r}`}>{r}</option>)}
-        {trees.map((x) => <option key={x.id} value={x.id}>#{x.number} {x.tree_name}</option>)}
+        {trees.map((x) => <option key={x.id} value={x.id}>#{x.number} {x.tree_name ?? x.planted_for}</option>)}
       </select></label>
+      <label className="check"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />{t('Send them an email too', 'Στείλε τους και email')}</label>
       {error && <p className="error" role="alert">{error}</p>}
       <button className="btn btn-primary btn-block" disabled={busy || !target.length}>{busy ? t('Sending…', 'Στέλνεται…') : t('Send to journal', 'Στείλε στο ημερολόγιο')}</button>
     </form></>;
