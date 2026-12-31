@@ -168,6 +168,21 @@ test('a closed shop hides prices and refuses orders', async () => {
   assert.equal((await buy(ana, { sku: 'oil-1500', country: 'GR' })).error, 'not_available');
   await admin.from('products').update({ active: true }).eq('sku', 'oil-1500');
 });
+test('closed shop: the owner can still try it; order emails go out once, to the right people', async () => {
+  const box = async () => (await admin.from('test_outbox').select('body').order('id')).data.map((x) => x.body).filter((x) => !Array.isArray(x));
+  await admin.from('orders').update({ status: 'expired' }).eq('status', 'pending');
+  await admin.from('products').update({ active: false }).eq('sku', 'oil-1500'); await stock(1); await admin.from('test_outbox').delete().gt('id', 0);
+  assert.equal((await buy(ana, { sku: 'oil-1500', country: 'GR' })).error, 'not_available');
+  assert.ok((await buy(owner, { sku: 'oil-1500', country: 'GR' })).url);
+  const o = (await admin.from('orders').select('*').eq('user_id', owner.id).eq('status', 'pending').single()).data;
+  assert.equal((await box()).length, 0, 'nothing before payment');
+  const pay = { id: 'cs_own_' + run, payment_status: 'paid', payment_intent: 'pi_own_' + run, amount_total: o.total_cents, currency: 'eur', metadata: { klaraki_app_order: o.id } };
+  await hook(pay); await hook(pay);
+  assert.deepEqual((await box()).map((x) => x.to), ['info@klaraki.com', owner.email]);
+  assert.ifError((await owner.c.rpc('set_order_status', { p_order: o.id, p_status: 'shipped', p_carrier: 'FedEx', p_tracking: '77<b>' })).error);
+  const last = (await box()).at(-1); assert.equal((await box()).length, 3); assert.equal(last.to, owner.email); assert.ok(last.html.includes('FedEx 77&lt;b&gt;'));
+  await admin.from('products').update({ active: true }).eq('sku', 'oil-1500');
+});
 test('fixing a wrong email moves access to the right person', async () => {
   const id = (await tree(n + 1)).id;
   assert.ok((await ana.c.rpc('set_tree_emails', { p_tree: id, p_buyer: ana.email, p_recipient: '' })).error);

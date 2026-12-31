@@ -3,11 +3,12 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { checkout, shop } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { useI18n } from '../lib/i18n';
+import { isDemo } from '../lib/supabase';
 import type { Product, Rate } from '../lib/types';
 import { Screen, useErrorText } from '../components/Layout';
 
 export default function Shop() {
-  const { tenant, trees, current, reload } = useApp();
+  const { tenant, trees, current, reload, viewing } = useApp();
   const { t, lang, money, date } = useI18n();
   const errorText = useErrorText();
   const nav = useNavigate();
@@ -27,8 +28,11 @@ export default function Shop() {
   const countries = useMemo(() => (data?.rates ?? []).map((r) => ({ ...r, name: names.of(r.country) ?? r.country })).sort((a, b) => a.name.localeCompare(b.name, lang)), [data, names, lang]);
 
   if (!tenant) return null;
-  const oils = data?.products.filter((p) => p.kind === 'oil' && p.active) ?? [];
-  const renewals = data?.products.filter((p) => p.kind === 'renewal' && p.active) ?? [];
+  // The database sends closed products to the owner only, so the owner can try them first.
+  const open = (p: Product) => p.active || (!isDemo && !viewing);
+  const oils = data?.products.filter((p) => p.kind === 'oil' && open(p)) ?? [];
+  const renewals = data?.products.filter((p) => p.kind === 'renewal' && open(p)) ?? [];
+  const onlyYou = (p: Product) => !p.active && <p className="note">{t('Only you see this. It’s closed to customers.', 'Το βλέπεις μόνο εσύ. Για τους πελάτες είναι κλειστό.')}</p>;
   const mine = (trees ?? []).filter((x) => x.tree.term_ends_on);
   const tree = mine.find((x) => x.tree.id === treeId)?.tree ?? mine[0]?.tree;
   const rate = data?.rates.find((r) => r.country === country);
@@ -59,6 +63,7 @@ export default function Shop() {
           <section key={p.id} className="card product">
             <Tins />
             <div className="product-body">
+              {onlyYou(p)}
               <div><h2>{lang === 'el' ? p.name_el : p.name_en}</h2><p className="muted">{lang === 'el' ? p.about_el : p.about_en}</p></div>
               <p className="price">{money(unit)}{p.discount > 0 && <><s>{money(p.price_cents)}</s><span>{t(`Your adopter price, ${p.discount}% off`, `Τιμή για εσένα, −${p.discount}%`)}</span></>}</p>
               {out ? <p className="note">{t('This harvest is sold out here. The next one is in November.', 'Η φετινή σοδειά εξαντλήθηκε εδώ. Η επόμενη έρχεται τον Νοέμβριο.')}</p> : <>
@@ -94,6 +99,7 @@ export default function Shop() {
           base.setFullYear(base.getFullYear() + p.years);
           return (
             <div key={p.id} className="renew">
+              {onlyYou(p)}
               <div><b>{lang === 'el' ? p.name_el : p.name_en}</b><p className="muted">{lang === 'el' ? p.about_el : p.about_en}</p></div>
               {mine.length > 1 && <label className="field">{t('Which tree', 'Ποιο δέντρο')}
                 <select className="input" value={tree.id} onChange={(e) => setTreeId(e.target.value)}>{mine.map((x) => <option key={x.tree.id} value={x.tree.id}>{x.tree.tree_name ?? x.tree.planted_for ?? `#${x.tree.number}`}</option>)}</select></label>}

@@ -2,7 +2,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { publicKey, secretKey, stripe, SUPABASE_URL } from '../_shared/env.ts';
 
-const APP_URL = (Deno.env.get('APP_URL') ?? '').replace(/\/$/, '');
+const APP_URL = (Deno.env.get('APP_URL') ?? 'https://app.klaraki.com').replace(/\/$/, '');
 const cors = {
   'Access-Control-Allow-Origin': APP_URL,
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -22,6 +22,11 @@ export async function handler(req: Request): Promise<Response> {
   try { b = await req.json(); } catch { return reply(400, { error: 'bad_request' }); }
 
   const asUser = createClient(SUPABASE_URL, publicKey(), { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
+  // With test keys nobody is really charged, so only the owner may order. Customers never reach a test payment page.
+  if (/^(sk|rk)_test_/.test(Deno.env.get('STRIPE_API_KEY') ?? '') && !Deno.env.get('STRIPE_TEST_PORT')) {
+    const { data: owner } = await asUser.rpc('is_member', { t: b.tenant });
+    if (owner !== true) return reply(400, { error: 'not_available' });
+  }
   const { data: o, error } = await asUser.rpc('prepare_checkout', {
     p_tenant: b.tenant, p_sku: b.sku, p_qty: b.qty ?? 1, p_country: b.country ?? null, p_tree: b.tree ?? null
   });
