@@ -13,6 +13,7 @@ import { Inbox } from './Inbox';
 import { Trees } from './Trees';
 import { Post } from './Post';
 import { Prices } from './Prices';
+import { Pictures } from './Pictures';
 
 export type Data = { orders: Order[]; trees: Tree[]; emails: TreeEmail[]; threads: Thread[] };
 const open = (o: Order) => o.kind === 'oil' && ['paid', 'preparing'].includes(o.status);
@@ -68,6 +69,7 @@ export default function Admin() {
           <Route path="trees" element={<Trees d={data} done={load} />} />
           <Route path="photo" element={<Post trees={data.trees} />} />
           <Route path="prices" element={<Prices />} />
+          <Route path="pictures" element={<Pictures />} />
         </Routes>}
       </main>
     </div>
@@ -105,6 +107,7 @@ function Today({ d }: { d: Data }) {
       </dl>
       <p className="hint">{t('Sales on klaraki.com are not counted here.', 'Οι πωλήσεις του klaraki.com δεν μετράνε εδώ.')}</p>
       <Link className="btn btn-ghost" to="/admin/prices">{t('Oil boxes and prices', 'Κουτιά λαδιού και τιμές')}</Link>
+      <Link className="btn btn-ghost" to="/admin/pictures">{t('App pictures', 'Εικόνες εφαρμογής')}</Link>
     </section>
   </>;
 }

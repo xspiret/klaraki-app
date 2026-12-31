@@ -19,7 +19,7 @@ export async function loadTenant(): Promise<Tenant> {
 
 export function photoUrl(path: string | null | undefined): string | null {
   if (!path) return null;
-  if (path.startsWith('http') || path.startsWith('/')) return path;
+  if (/^(https?:|blob:|\/)/.test(path)) return path;
   return supabase ? supabase.storage.from('grove-photos').getPublicUrl(path).data.publicUrl : null;
 }
 
@@ -335,4 +335,13 @@ export async function saveTree(tree: Tree, patch: Partial<Tree>, buyer: string, 
   if (a.error) throw a.error;
   const b = await supabase.rpc('set_tree_emails', { p_tree: tree.id, p_buyer: buyer, p_recipient: recipient });
   if (b.error) throw b.error;
+}
+
+export async function savePicture(tenant: Tenant, slot: 'login_photo' | 'tree_photo', file: File) {
+  const path = await uploadPhoto(tenant, file);
+  if (supabase) {
+    const { data, error } = await supabase.from('tenants').update({ [slot]: path }).eq('id', tenant.id).select('id');
+    if (error || !data?.length) throw error ?? new Error('not saved');
+  }
+  return path;
 }

@@ -10,6 +10,7 @@ export default function Unwrap() {
   const [open, setOpen] = useState(false);
   if (!current || !tenant) return null;
   const { tree, adoption } = current;
+  const photo = photoUrl(tree.hero_photo) ?? photoUrl(tenant.tree_photo);
 
   async function finish() {
     await markUnwrapped(tree.id);
@@ -33,7 +34,7 @@ export default function Unwrap() {
 
   return (
     <main className="solo">
-      <img src={photoUrl(tree.hero_photo) ?? '/demo/scene_grove.jpg'} alt="" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', display: 'block' }} />
+      {photo && <img src={photo} alt="" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', display: 'block' }} />}
       <div className="pad">
         
         <h1 style={{ fontSize: 38 }}>{tree.tree_name ?? t(`Tree #${tree.number}`, `Δέντρο #${tree.number}`)}</h1>

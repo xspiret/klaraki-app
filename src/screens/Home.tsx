@@ -51,6 +51,7 @@ export default function Home() {
   const term = termOf(tree);
   const name = tree.tree_name ?? t(`Tree #${tree.number}`, `Δέντρο #${tree.number}`);
   const place = tenant.location?.split(',')[0] ?? '';
+  const photo = photoUrl(tree.hero_photo) ?? photoUrl(tenant.tree_photo);
   const oilLeft = tree.oil_deliveries_total - tree.oil_deliveries_done;
 
   async function share() {
@@ -69,7 +70,7 @@ export default function Home() {
       )}
       <div className="home">
         <div className="hero">
-          <img src={photoUrl(tree.hero_photo) ?? '/demo/scene_dawn.jpg'} alt="" />
+          {photo && <img src={photo} alt="" />}
           <div className="hero-caption">
             <p>{t('Tree', 'Δέντρο')} #{tree.number}{place ? ` · ${t(place, place === 'Koroni' ? 'Κορώνη' : place)}` : ''}</p>
             <h1>{name}</h1>

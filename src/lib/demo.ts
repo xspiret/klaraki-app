@@ -12,7 +12,9 @@ export const demoTenant: Tenant = {
   location: 'Koroni, Messinia, Greece',
   accent_color: '#3d4a1f',
   logo_url: '/logo.png',
-  contact_email: 'info@klaraki.com'
+  contact_email: 'info@klaraki.com',
+  login_photo: '/demo/scene_grove.jpg',
+  tree_photo: '/demo/scene_dawn.jpg'
 };
 
 export const demoTree: Tree = {

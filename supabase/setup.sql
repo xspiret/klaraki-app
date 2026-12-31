@@ -523,6 +523,10 @@ grant insert on public.updates, public.update_trees, public.reactions, public.me
 grant delete on public.reactions to authenticated;
 grant all on all tables in schema public to service_role;
 grant usage, select on all sequences in schema public to service_role;
+-- Pictures the owner can change from Admin > App pictures.
+alter table public.tenants
+  add column if not exists login_photo text,   -- beside the sign-in form (public)
+  add column if not exists tree_photo  text;   -- shown for trees that have no photo of their own yet
 -- Klaraki: tenant #1
 insert into public.tenants (slug, name, domains, species, species_label, location, accent_color, logo_url, languages, contact_email)
 values ('klaraki', 'Klaraki', '{app.klaraki.com,localhost}', 'olive', 'olive tree',

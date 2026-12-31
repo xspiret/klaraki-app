@@ -22,6 +22,7 @@ export default function Certificate() {
   }, [code]);
   if (!current || !tenant) return null;
   const { tree } = current;
+  const photo = photoUrl(tree.hero_photo) ?? photoUrl(tenant.tree_photo);
   const name = tree.tree_name ?? t(`Tree #${tree.number}`, `Δέντρο #${tree.number}`);
 
   async function shareStory() {
@@ -56,7 +57,7 @@ export default function Certificate() {
         </div></div>
       ) : (
         <div ref={story} className="story">
-          <img src={photoUrl(tree.hero_photo) ?? '/demo/scene_dawn.jpg'} alt="" crossOrigin="anonymous" />
+          {photo ? <img src={photo} alt="" crossOrigin="anonymous" /> : <span className="story-blank" />}
           <div><p className="story-name">{name}</p><p>{t(`My olive tree in Koroni, Greece`, 'Η ελιά μου στην Κορώνη')}</p><p className="story-url">klaraki.com</p></div>
         </div>
       )}

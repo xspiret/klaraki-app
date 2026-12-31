@@ -8,6 +8,8 @@ export type Tenant = {
   accent_color: string;
   logo_url: string | null;
   contact_email: string | null;
+  login_photo?: string | null;
+  tree_photo?: string | null;
 };
 
 export type Tree = {

@@ -74,7 +74,7 @@ dt { color: var(--muted); } dd { font-weight: 600; text-align: right; overflow-w
 
 /* sign in */
 .auth { min-height: 100%; display: grid; }
-.auth-photo { display: none; position: relative; } .auth-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.auth-photo { display: none; position: relative; background: #4a5c26; } .auth-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .auth-photo p { position: absolute; left: 32px; bottom: 28px; color: #fffaf0; font: 700 22px var(--serif); text-shadow: 0 1px 12px rgba(0,0,0,.6); }
 .auth-main { padding: calc(20px + var(--safe-t)) 22px 40px; display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 480px; margin: 0 auto; }
 .auth-top { display: flex; justify-content: space-between; align-items: center; } .auth-form { margin: auto 0; display: flex; flex-direction: column; gap: 10px; } .auth-form form { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
@@ -84,7 +84,7 @@ dt { color: var(--muted); } dd { font-weight: 600; text-align: right; overflow-w
 /* my tree */
 .tree-pick { display: flex; gap: 8px; flex-wrap: wrap; } .pick { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1.5px solid #cbbd99; background: transparent; font-weight: 600; } .pick.on { background: var(--accent); border-color: var(--accent); color: var(--cream); }
 .home { display: grid; gap: 16px; } .home > * { min-width: 0; }
-.hero { position: relative; border-radius: 18px; overflow: hidden; min-height: 240px; background: #d9cfb6; } .hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hero { position: relative; border-radius: 18px; overflow: hidden; min-height: 240px; background: #4a5c26; } .hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .hero-caption { position: absolute; inset: auto 0 0 0; padding: 70px 22px 20px; background: linear-gradient(180deg, rgba(28,36,10,0), rgba(28,36,10,.82)); color: #f6efd6; } .hero-caption h1 { color: #fffaf0; overflow-wrap: anywhere; }
 .term { align-items: center; } .rings { position: relative; width: min(100%, 290px); aspect-ratio: 1; } .rings svg { width: 100%; height: 100%; display: block; }
 .rings-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; } .rings-mid b { font: 800 42px/1 var(--serif); color: var(--accent); font-variant-numeric: tabular-nums; } .rings-mid span { font-size: 15px; color: var(--muted); }
@@ -111,7 +111,7 @@ dt { color: var(--muted); } dd { font-weight: 600; text-align: right; overflow-w
 .cert { background: var(--paper); border: 1px solid var(--line); padding: 12px; } .cert-in { border: 1.5px solid #b9a67c; padding: 34px 22px 26px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
 .cert-logo { height: 58px; } .cert-kind { font: italic 400 19px var(--serif); color: var(--muted); } .cert-name { font: 800 clamp(32px, 8vw, 46px)/1.08 var(--serif); color: var(--accent); overflow-wrap: anywhere; } .cert-sign { font: italic 400 18px var(--serif); color: var(--accent); }
 .cert-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 32px; } .cert-meta span { display: block; font-size: 14px; color: var(--muted); } .cert-qr { display: flex; align-items: center; gap: 14px; text-align: left; font-size: 14px; } .cert-qr img { width: 88px; height: 88px; image-rendering: pixelated; mix-blend-mode: multiply; }
-.story { width: 270px; height: 480px; margin: 0 auto; background: #55692a; color: #fffaf0; display: flex; flex-direction: column; } .story img { width: 100%; flex: 1; min-height: 0; object-fit: cover; } .story > div { padding: 22px; } .story-name { font: 800 30px/1.08 var(--serif); margin-bottom: 6px; } .story-url { margin-top: 16px; font-weight: 600; color: #fbe7a1; }
+.story { width: 270px; height: 480px; margin: 0 auto; background: #55692a; color: #fffaf0; display: flex; flex-direction: column; } .story img { width: 100%; flex: 1; min-height: 0; object-fit: cover; } .story-blank { flex: 1; background: #7e9445; } .story > div { padding: 22px; } .story-name { font: 800 30px/1.08 var(--serif); margin-bottom: 6px; } .story-url { margin-top: 16px; font-weight: 600; color: #fbe7a1; }
 
 /* messages */
 .chat-page { height: 100dvh; } .chat { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }

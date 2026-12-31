@@ -17,6 +17,7 @@ type Ctx = {
   current: MyTree | null;
   setCurrent: (treeId: string) => void;
   reload: () => Promise<void>;
+  patchTenant: (p: Partial<Tenant>) => void;
 };
 
 const AppCtx = createContext<Ctx | null>(null);
@@ -65,7 +66,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     : session ? { email: session.user.email ?? '', name: (session.user.user_metadata?.name as string) ?? '' } : null;
 
   return (
-    <AppCtx.Provider value={{ tenant: ready ? tenant : null, signedIn, user, recovering, setRecovering, demoSignIn, loadFailed, trees, current, setCurrent: setCurrentId, reload }}>
+    <AppCtx.Provider value={{ tenant: ready ? tenant : null, signedIn, user, recovering, setRecovering, demoSignIn, loadFailed, trees, current, setCurrent: setCurrentId, reload, patchTenant: (p) => setTenant((t) => (t ? { ...t, ...p } : t)) }}>
       {children}
     </AppCtx.Provider>
   );

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { AppError, requestReset, resendCode, setPassword, signIn, signUp, verifyCode } from '../lib/api';
+import { AppError, photoUrl, requestReset, resendCode, setPassword, signIn, signUp, verifyCode } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { isDemo } from '../lib/supabase';
 import { LangSwitch, useI18n } from '../lib/i18n';
@@ -10,10 +10,12 @@ type Mode = 'in' | 'up' | 'verify' | 'forgot' | 'recover';
 export const MIN_PASSWORD = 10;
 
 function AuthPage({ children }: { children: ReactNode }) {
+  const { tenant } = useApp();
+  const photo = photoUrl(tenant?.login_photo);
   const { t } = useI18n();
   return (
     <div className="auth">
-      <div className="auth-photo"><img src="/demo/scene_grove.jpg" alt="" /><p>{t('Koroni, Messinia', 'Κορώνη, Μεσσηνία')}</p></div>
+      <div className="auth-photo">{photo && <img src={photo} alt="" />}<p>{t('Koroni, Messinia', 'Κορώνη, Μεσσηνία')}</p></div>
       <main className="auth-main">
         <div className="auth-top"><Logo height={46} /><LangSwitch /></div>
         {isDemo && <DemoNote />}
