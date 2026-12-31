@@ -15,6 +15,7 @@ import { Post } from './Post';
 import { Prices } from './Prices';
 import { Pictures } from './Pictures';
 import { Accounts } from './Accounts';
+import { Backup } from './Backup';
 import { SiteImport } from './SiteImport';
 
 export type Data = { orders: Order[]; trees: Tree[]; emails: TreeEmail[]; threads: Thread[] };
@@ -73,6 +74,7 @@ export default function Admin() {
           <Route path="photo" element={<Post trees={data.trees} />} />
           <Route path="accounts" element={<Accounts d={data} />} />
           <Route path="import" element={<SiteImport d={data} done={load} />} />
+          <Route path="backup" element={<Backup />} />
           <Route path="prices" element={<Prices />} />
           <Route path="pictures" element={<Pictures />} />
         </Routes>}
@@ -117,6 +119,7 @@ function Today({ d }: { d: Data }) {
       <p className="hint">{t('Sales on klaraki.com are not counted here.', 'Οι πωλήσεις του klaraki.com δεν μετράνε εδώ.')}</p>
       <Link className="btn btn-ghost" to="/admin/prices">{t('Oil boxes and prices', 'Κουτιά λαδιού και τιμές')}</Link>
       <Link className="btn btn-ghost" to="/admin/pictures">{t('App pictures', 'Εικόνες εφαρμογής')}</Link>
+      <Link className="btn btn-ghost" to="/admin/backup">{t('Backup', 'Αντίγραφο ασφαλείας')}</Link>
     </section>
   </>;
 }
