@@ -48,6 +48,8 @@ export default function Shop() {
       {failed && <p className="error">{t('The shop didn’t load. Refresh to try again.', 'Το κατάστημα δεν φόρτωσε. Κάνε ανανέωση.')}</p>}
       {!data && !failed && <p className="muted">{t('Loading…', 'Φόρτωση…')}</p>}
 
+      {data && oils.length === 0 && <section className="card"><h2>{t('Our olive oil', 'Το λάδι μας')}</h2><p>{t('Coming soon. You’ll be able to order it here.', 'Έρχεται σύντομα. Θα μπορείς να το παραγγέλνεις από εδώ.')}</p></section>}
+
       {oils.map((p) => {
         const unit = Math.round(p.price_cents * (100 - p.discount) / 100);
         const ship = rate ? rate.cents * qty : null;
@@ -86,7 +88,7 @@ export default function Shop() {
       {data && <section id="renew" className="card">
         <h2>{t('Renew your adoption', 'Ανανέωση υιοθεσίας')}</h2>
         {!tree && <p className="muted">{t('Add your tree first, then you can renew it here.', 'Πρόσθεσε πρώτα το δέντρο σου και μετά το ανανεώνεις εδώ.')}</p>}
-        {tree && renewals.length === 0 && <p className="muted">{t(`Your adoption runs until ${date(tree.term_ends_on!)}. Renewals aren’t open yet.`, `Η υιοθεσία σου ισχύει έως ${date(tree.term_ends_on!)}. Οι ανανεώσεις δεν έχουν ανοίξει ακόμη.`)}</p>}
+        {tree && renewals.length === 0 && <p className="muted">{t(`Your adoption runs until ${date(tree.term_ends_on!)}. Renewals open here soon.`, `Η υιοθεσία σου ισχύει έως ${date(tree.term_ends_on!)}. Οι ανανεώσεις ανοίγουν εδώ σύντομα.`)}</p>}
         {tree && renewals.map((p) => {
           const base = new Date(Math.max(Date.now(), new Date(tree.term_ends_on!).getTime()));
           base.setFullYear(base.getFullYear() + p.years);

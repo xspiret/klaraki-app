@@ -7,7 +7,7 @@ import { Screen } from '../components/Layout';
 import { IconHeart } from '../components/Icons';
 
 export default function Journal() {
-  const { current, tenant } = useApp();
+  const { current, tenant, viewing } = useApp();
   const { t, date } = useI18n();
   const [items, setItems] = useState<Update[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -16,6 +16,7 @@ export default function Journal() {
   if (!tree || !tenant) return null;
 
   async function heart(u: Update) {
+    if (viewing) return;
     setItems((list) => list?.map((x) => x.id === u.id ? { ...x, hearted: !x.hearted, hearts: x.hearts + (x.hearted ? -1 : 1) } : x) ?? null);
     await toggleHeart(u);
   }

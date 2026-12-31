@@ -65,7 +65,7 @@ export type Product = {
   id: string; sku: string; kind: 'oil' | 'renewal';
   name_en: string; name_el: string; about_en: string; about_el: string;
   price_cents: number; years: number; stock: number | null; max_qty: number;
-  adopter_discount_pct: number; adopter_discount_from: string | null; active: boolean;
+  adopter_discount_pct: number; adopter_discount_from: string | null; adopter_discount_until?: string | null; active: boolean;
   /** percent off for this person right now, decided by the server */
   discount: number;
 };

@@ -14,6 +14,8 @@ import { Trees } from './Trees';
 import { Post } from './Post';
 import { Prices } from './Prices';
 import { Pictures } from './Pictures';
+import { Accounts } from './Accounts';
+import { SiteImport } from './SiteImport';
 
 export type Data = { orders: Order[]; trees: Tree[]; emails: TreeEmail[]; threads: Thread[] };
 const open = (o: Order) => o.kind === 'oil' && ['paid', 'preparing'].includes(o.status);
@@ -69,6 +71,8 @@ export default function Admin() {
           <Route path="messages" element={<Inbox list={data.threads} done={load} />} />
           <Route path="trees" element={<Trees d={data} done={load} />} />
           <Route path="photo" element={<Post trees={data.trees} />} />
+          <Route path="accounts" element={<Accounts d={data} />} />
+          <Route path="import" element={<SiteImport d={data} done={load} />} />
           <Route path="prices" element={<Prices />} />
           <Route path="pictures" element={<Pictures />} />
         </Routes>}
@@ -100,6 +104,10 @@ function Today({ d }: { d: Data }) {
       {todo.length === 0 && <p>{t('Nothing needs you right now.', 'Δεν υπάρχει κάτι να κάνεις τώρα.')}</p>}
       <div className="list">{todo.map((x) => <Link key={x.text} to={x.to}><b className="todo-n">{x.n}</b><span className="grow">{x.text}</span><IconChevron size={18} /></Link>)}</div>
     </section>
+    <section className="card"><h2>{t('Customers', 'Πελάτες')}</h2><div className="list">
+      <Link to="/admin/accounts"><span className="grow"><b>{t('All accounts', 'Όλοι οι λογαριασμοί')}</b></span><IconChevron size={18} /></Link>
+      <Link to="/admin/import"><span className="grow"><b>{t('Bring new customers from klaraki.com', 'Πέρασε νέους πελάτες από το klaraki.com')}</b></span><IconChevron size={18} /></Link>
+    </div></section>
     <section className="card"><h2>{t('The grove', 'Ο ελαιώνας')}</h2>
       <dl className="facts">
         <div><dt>{t('Trees', 'Δέντρα')}</dt><dd>{d.trees.length}</dd></div>

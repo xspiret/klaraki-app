@@ -116,12 +116,14 @@ export async function treeUpdates(tree: Tree): Promise<Update[]> {
   const me = (await supabase.auth.getUser()).data.user?.id;
   const { data, error } = await supabase
     .from('updates')
-    .select('id, moment, title, body, photo, author, created_at, reactions(user_id)')
+    .select('id, moment, title, body, photo, author, created_at, reactions(user_id), update_trees(tree_id)')
     .eq('tenant_id', tree.tenant_id)
     .order('created_at', { ascending: false })
-    .limit(50);
+    .limit(200);
   if (error) throw error;
-  return (data ?? []).map((u: any) => ({
+  // Someone who can see more than one tree (or the owner, who sees all) must not find another tree's post here.
+  const here = (data ?? []).filter((u: any) => !u.update_trees?.length || u.update_trees.some((x: any) => x.tree_id === tree.id));
+  return here.map((u: any) => ({
     ...u,
     hearts: u.reactions?.length ?? 0,
     hearted: !!u.reactions?.some((r: any) => r.user_id === me)
@@ -309,6 +311,13 @@ export async function importTrees(tenant: Tenant, rows: Record<string, string>[]
   const { data, error } = await supabase.rpc('import_trees', { p_tenant: tenant.id, p_rows: rows });
   if (error) throw error;
   return data as number;
+}
+export type Person = { id: string; email: string; name: string | null; created_at: string; confirmed: boolean; last_sign_in_at: string | null; admin: boolean; trees: string[] };
+export async function listAccounts(tenant: Tenant): Promise<Person[]> {
+  if (!supabase) return [{ id: 'p1', email: 'maria@example.com', name: 'Maria', created_at: new Date().toISOString(), confirmed: true, last_sign_in_at: new Date().toISOString(), admin: false, trees: [demoTree.id] }];
+  const { data, error } = await supabase.rpc('list_accounts', { p_tenant: tenant.id });
+  if (error) throw error;
+  return data as Person[];
 }
 export async function threads(tenant: Tenant): Promise<Thread[]> {
   if (!supabase) return [{ tree: demoTree, last: demoState.messages[demoState.messages.length - 1] }];

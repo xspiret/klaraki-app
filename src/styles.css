@@ -125,3 +125,5 @@ dt { color: var(--muted); } dd { font-weight: 600; text-align: right; overflow-w
 .note .link { padding: 0; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; scroll-behavior: auto !important; } }
+
+.person { padding: 10px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; overflow-wrap: anywhere; } .person:last-child { border: 0; }

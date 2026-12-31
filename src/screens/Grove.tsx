@@ -7,7 +7,7 @@ import { Screen, useErrorText } from '../components/Layout';
 import { IconSend } from '../components/Icons';
 
 export default function Grove() {
-  const { current } = useApp();
+  const { current, viewing } = useApp();
   const { t } = useI18n();
   const errorText = useErrorText();
   const [msgs, setMsgs] = useState<Message[]>([]);
@@ -35,10 +35,10 @@ export default function Grove() {
         {msgs.map((m) => <div key={m.id} className={`bubble ${m.from_grove ? 'grove' : 'me'}`}>{m.body}</div>)}
       </div>
       {error && <p className="error" role="alert">{error}</p>}
-      <form className="composer" onSubmit={send}>
+      {!viewing && <form className="composer" onSubmit={send}>
         <input className="input" aria-label={t('Message', 'Μήνυμα')} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Write to the grove', 'Γράψε στον ελαιώνα')} />
         <button className="send" aria-label={t('Send', 'Αποστολή')}><IconSend size={20} /></button>
-      </form>
+      </form>}
     </Screen>
   );
 }

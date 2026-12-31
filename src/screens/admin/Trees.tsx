@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AppError, importTrees, photoUrl, postUpdate, saveTree, uploadPhoto } from '../../lib/api';
 import { useApp } from '../../lib/app-context';
 import { checkRows, parseTable } from '../../lib/csv';
@@ -47,7 +47,8 @@ export function Trees({ d, done }: { d: Data; done: () => Promise<void> }) {
 }
 
 function TreeForm({ tree, next, taken, buyer, recipient, close, done }: { tree: Tree | null; next: number; taken: number[]; buyer: string; recipient: string; close: () => void; done: () => Promise<void> }) {
-  const { tenant } = useApp();
+  const { tenant, viewAs } = useApp();
+  const nav = useNavigate();
   const { t } = useI18n();
   const fail = useFail();
   const today = new Date().toLocaleDateString('sv-SE');
@@ -95,6 +96,7 @@ function TreeForm({ tree, next, taken, buyer, recipient, close, done }: { tree: 
   return <>
     <button className="link" onClick={close}>{t('Back to all trees', 'Πίσω σε όλα τα δέντρα')}</button>
     <h1>{tree ? `#${tree.number} ${tree.tree_name ?? tree.planted_for ?? ''}` : t('Add a tree', 'Νέο δέντρο')}</h1>
+    {tree && <button className="btn btn-ghost btn-s" onClick={() => { viewAs(tree); nav('/'); }}>{t('See it as the customer does', 'Δες το όπως ο πελάτης')}</button>}
     <form className="inline-form" onSubmit={save} onChange={() => setMsg('')}>
       <section className="card"><h2>{t('Who it belongs to', 'Σε ποιον ανήκει')}</h2>
         {!tree && input('number', t('Tree number', 'Αριθμός δέντρου'), { required: true, inputMode: 'numeric', pattern: '[0-9]+' })}

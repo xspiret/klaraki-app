@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { isDemo } from '../lib/supabase';
 import { useApp } from '../lib/app-context';
 import { LangSwitch, useI18n } from '../lib/i18n';
@@ -12,11 +12,14 @@ export function Logo({ height = 40 }: { height?: number }) {
 }
 
 export function Screen({ children, className = '' }: { children: ReactNode; className?: string }) {
+  const { viewing, viewAs } = useApp();
+  const { t } = useI18n();
   return (
     <div className="shell">
       <Nav />
       <main className={`content ${className}`}>
         {isDemo && <DemoNote />}
+        {viewing && <p className="note">{t(`You see tree #${viewing.number} as its owner sees it.`, `Βλέπεις το δέντρο #${viewing.number} όπως ο πελάτης.`)} <Link to="/admin/trees" onClick={() => viewAs(null)}>{t('Back to admin', 'Πίσω στη διαχείριση')}</Link></p>}
         {children}
       </main>
     </div>

@@ -23,6 +23,7 @@ async function person(n, confirm = true) {
   if (confirm) { const v = await c.auth.verifyOtp({ email, token: await codeFor(email), type: 'signup' }); assert.ifError(v.error); }
   return { c, email, id: (await c.auth.getUser()).data.user?.id };
 }
+const signIn = async (email) => { const c = createClient(URL, ANON, opt); assert.ifError((await c.auth.signInWithPassword({ email, password: pw })).error); return { c, email }; };
 const buy = async (p, body) => { const r = await p.c.functions.invoke('create-checkout', { body: { tenant: T, qty: 1, ...body } }); return r.error ? { error: (await r.error.context.json()).error } : r.data; };
 const lastSession = async () => (await (await fetch(FAKE + '/_sessions')).json()).at(-1);
 const hook = async (obj, type = 'checkout.session.completed', secret = 'whsec_localtest') => {
@@ -43,7 +44,7 @@ test.before(async () => {
   ana = await person('ana'); ben = await person('ben'); eve = await person('eve');
   // start clean: earlier runs leave unpaid orders holding boxes
   await admin.from('orders').update({ status: 'expired' }).eq('status', 'pending');
-  await admin.from('products').update({ adopter_discount_from: '2027-10-01' }).eq('sku', 'oil-1500');
+  await admin.from('products').update({ adopter_discount_from: '2027-10-01', adopter_discount_until: null, active: true }).eq('sku', 'oil-1500');
   await admin.from('products').update({ active: true, stock: null }).eq('sku', 'renew-1y');
   const { data, error } = await owner.c.rpc('import_trees', { p_tenant: T, p_rows: [
     { number: n, package: 'Whole Tree 3 years', tree_name: 'Ana tree', buyer_email: ana.email.toUpperCase(), recipient_email: `late.${run}@example.com`, gift_from: 'Ana', gift_note: 'For you', adopted_on: '2026-11-20', term_ends_on: '2029-12-31' },
@@ -136,14 +137,31 @@ test('wrong amount is held for review; website orders are ignored', async () => 
   assert.ok((await admin.from('orders').select('needs_review').eq('id', o.id).single()).data.needs_review); assert.equal((await tree(n + 1)).term_ends_on, '2029-12-31');
   assert.equal(await (await hook({ id: 'cs_site', payment_status: 'paid', metadata: {} })).text(), 'ignored');
 });
-test('adopter price: Whole Tree buyer only, from the set date', async () => {
+test('adopter price: Whole Tree buyer and named recipient, from and until the set dates', async () => {
   const id = (await admin.from('products').select('id').eq('sku', 'oil-1500').single()).data.id;
   const d = async (p) => (await p.c.rpc('adopter_discount', { p_product: id })).data;
   assert.equal(await d(ana), 0);
   await admin.from('products').update({ adopter_discount_from: '2026-01-01' }).eq('id', id);
-  assert.deepEqual([await d(ana), await d(eve), await d(ben)], [10, 0, 0]);
+  assert.deepEqual([await d(ana), await d(eve), await d(ben)], [10, 0, 0], 'buyer yes, New Roots no, someone with only the code no');
+  const named = await signIn(`late.${run}@example.com`); assert.equal(await d(named), 10);
+  await admin.from('products').update({ adopter_discount_until: '2026-11-19' }).eq('id', id); assert.equal(await d(ana), 0, 'adopted after the last day');
+  await admin.from('products').update({ adopter_discount_until: '2026-11-20' }).eq('id', id); assert.equal(await d(ana), 10);
+  await admin.from('products').update({ adopter_discount_until: null }).eq('id', id);
   await buy(ana, { sku: 'oil-1500', country: 'GR' }); assert.equal((await lastSession())['line_items[0][price_data][unit_amount]'], '6210');
   await admin.from('products').update({ adopter_discount_from: '2027-10-01' }).eq('id', id);
+});
+test('accounts list: growers see everyone, customers and visitors see nothing', async () => {
+  assert.ok((await ana.c.rpc('list_accounts', { p_tenant: T })).error);
+  assert.ok((await createClient(URL, ANON, opt).rpc('list_accounts', { p_tenant: T })).error);
+  const { data, error } = await owner.c.rpc('list_accounts', { p_tenant: T }); assert.ifError(error);
+  const a = data.find((x) => x.email === ana.email); assert.deepEqual([a.trees, a.admin, a.confirmed], [[(await tree(n)).id], false, true]);
+  assert.equal(data.find((x) => x.email === owner.email).admin, true);
+});
+test('a closed shop hides prices and refuses orders', async () => {
+  await admin.from('products').update({ active: false }).eq('sku', 'oil-1500');
+  assert.deepEqual((await ana.c.from('products').select('price_cents').eq('sku', 'oil-1500')).data, []);
+  assert.equal((await buy(ana, { sku: 'oil-1500', country: 'GR' })).error, 'not_available');
+  await admin.from('products').update({ active: true }).eq('sku', 'oil-1500');
 });
 test('fixing a wrong email moves access to the right person', async () => {
   const id = (await tree(n + 1)).id;

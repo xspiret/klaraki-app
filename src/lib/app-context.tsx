@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import type { Session } from '@supabase/supabase-js';
 import { supabase, isDemo } from './supabase';
 import { loadTenant, myTrees, type MyTree } from './api';
-import type { Tenant } from './types';
+import type { Tenant, Tree } from './types';
 
 type Ctx = {
   tenant: Tenant | null;
@@ -18,6 +18,9 @@ type Ctx = {
   setCurrent: (treeId: string) => void;
   reload: () => Promise<void>;
   patchTenant: (p: Partial<Tenant>) => void;
+  /** The owner looking at a customer's tree the way the customer sees it. Read only. */
+  viewing: Tree | null;
+  viewAs: (tree: Tree | null) => void;
 };
 
 const AppCtx = createContext<Ctx | null>(null);
@@ -30,6 +33,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [demoIn, demoSignIn] = useState(false);
   const [recovering, setRecovering] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [viewing, viewAs] = useState<Tree | null>(null);
   const [currentId, setCurrentId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -60,13 +64,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => { reload(); }, [reload]);
 
-  const current = trees?.find((t) => t.tree.id === currentId) ?? null;
+  useEffect(() => { viewAs(null); }, [uid]);
+  const seen: MyTree | null = viewing && { tree: viewing, adoption: { tree_id: viewing.id, role: 'owner', gift_from: null, gift_note: null, unwrapped_at: null, created_at: viewing.adopted_on } };
+  const current = seen ?? trees?.find((t) => t.tree.id === currentId) ?? null;
 
   const user = isDemo ? { email: 'you@example.com', name: 'Demo' }
     : session ? { email: session.user.email ?? '', name: (session.user.user_metadata?.name as string) ?? '' } : null;
 
   return (
-    <AppCtx.Provider value={{ tenant: ready ? tenant : null, signedIn, user, recovering, setRecovering, demoSignIn, loadFailed, trees, current, setCurrent: setCurrentId, reload, patchTenant: (p) => setTenant((t) => (t ? { ...t, ...p } : t)) }}>
+    <AppCtx.Provider value={{ tenant: ready ? tenant : null, signedIn, user, recovering, setRecovering, demoSignIn, loadFailed, viewing, viewAs, trees: seen ? [seen] : trees, current, setCurrent: setCurrentId, reload, patchTenant: (p) => setTenant((t) => (t ? { ...t, ...p } : t)) }}>
       {children}
     </AppCtx.Provider>
   );
