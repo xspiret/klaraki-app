@@ -319,6 +319,13 @@ export async function listAccounts(tenant: Tenant): Promise<Person[]> {
   if (error) throw error;
   return data as Person[];
 }
+export type Health = { email_key: boolean; email_failed: number; news_waiting: number; news_failed: number; db_bytes: number; last_run?: string | null; photo_bytes?: number };
+export async function systemHealth(tenant: Tenant): Promise<Health> {
+  if (!supabase) return { email_key: true, email_failed: 0, news_waiting: 0, news_failed: 0, db_bytes: 2e7, photo_bytes: 5e6 };
+  const { data, error } = await supabase.rpc('system_health', { p_tenant: tenant.id });
+  if (error) throw error;
+  return data as Health;
+}
 export async function threads(tenant: Tenant): Promise<Thread[]> {
   if (!supabase) return [{ tree: demoTree, last: demoState.messages[demoState.messages.length - 1] }];
   const { data, error } = await supabase.from('messages').select('id, from_grove, body, created_at, trees(*)').eq('tenant_id', tenant.id)

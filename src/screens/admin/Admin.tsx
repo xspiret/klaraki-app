@@ -16,6 +16,7 @@ import { Prices } from './Prices';
 import { Pictures } from './Pictures';
 import { Accounts } from './Accounts';
 import { Backup } from './Backup';
+import { Health } from './Health';
 import { SiteImport } from './SiteImport';
 
 export type Data = { orders: Order[]; trees: Tree[]; emails: TreeEmail[]; threads: Thread[] };
@@ -121,5 +122,6 @@ function Today({ d }: { d: Data }) {
       <Link className="btn btn-ghost" to="/admin/pictures">{t('App pictures', 'Εικόνες εφαρμογής')}</Link>
       <Link className="btn btn-ghost" to="/admin/backup">{t('Backup', 'Αντίγραφο ασφαλείας')}</Link>
     </section>
+    <Health />
   </>;
 }

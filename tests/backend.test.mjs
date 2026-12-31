@@ -157,6 +157,11 @@ test('accounts list: growers see everyone, customers and visitors see nothing', 
   const a = data.find((x) => x.email === ana.email); assert.deepEqual([a.trees, a.admin, a.confirmed], [[(await tree(n)).id], false, true]);
   assert.equal(data.find((x) => x.email === owner.email).admin, true);
 });
+test('system check: growers only, and it notices trouble', async () => {
+  assert.ok((await ana.c.rpc('system_health', { p_tenant: T })).error);
+  const { data, error } = await owner.c.rpc('system_health', { p_tenant: T }); assert.ifError(error);
+  assert.equal(data.email_key, true); assert.equal(typeof data.news_waiting, 'number'); assert.ok(data.db_bytes > 0);
+});
 test('a closed shop hides prices and refuses orders', async () => {
   await admin.from('products').update({ active: false }).eq('sku', 'oil-1500');
   assert.deepEqual((await ana.c.from('products').select('price_cents').eq('sku', 'oil-1500')).data, []);
