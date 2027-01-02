@@ -8,6 +8,7 @@ import type { Update } from '../lib/types';
 import { Logo, Screen, useTimeAgo } from '../components/Layout';
 import { IconAward, IconChevron, IconPin, IconShare } from '../components/Icons';
 import Rings from '../components/Rings';
+import Reviews from '../components/Reviews';
 
 /** Olive year by month: Dec-Feb rest, Mar-May blossom, Jun-Sep fruit, Oct-Nov harvest. */
 const SEASONS: { months: number[]; name: [string, string]; line: [string, string] }[] = [
@@ -130,6 +131,7 @@ export default function Home() {
             <button className="btn btn-ghost btn-s" onClick={share}><IconShare size={18} />{copied ? t('Copied', 'Αντιγράφηκε') : t('Share', 'Κοινοποίηση')}</button>
           </div>
         </section>
+        <Reviews />
       </div>
     </Screen>
   );

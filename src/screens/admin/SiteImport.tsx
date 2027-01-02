@@ -14,7 +14,6 @@ export function SiteImport({ d, done }: { d: Data; done: () => Promise<void> }) 
   const [rows, setRows] = useState<Row[] | null>(null);
   const [ends, setEnds] = useState('2029-12-31');
   const [msg, setMsg] = useState('');
-  const [bad, setBad] = useState(false);
   const [busy, setBusy] = useState(false);
   // React blocks javascript: links in JSX, and this one is only for dragging to the bookmarks bar.
   useEffect(() => { mark.current?.setAttribute('href', BOOKMARK); }, []);
@@ -23,16 +22,16 @@ export function SiteImport({ d, done }: { d: Data; done: () => Promise<void> }) 
   const problems = checkRows(fresh);
 
   function read(text: string) {
-    const r = readCopied(text); setRows(r); setBad(!r);
+    const r = readCopied(text); setRows(r);
     setMsg(r ? '' : t('This isn’t the copied list. Do step 2 again.', 'Δεν είναι η λίστα από το site. Κάνε ξανά το βήμα 2.'));
   }
   async function paste() {
-    try { read(await navigator.clipboard.readText()); } catch { setBad(true); setMsg(t('The browser didn’t allow it. Click in the box below and press Ctrl+V.', 'Ο browser δεν το επέτρεψε. Κλίκαρε στο κουτί από κάτω και πάτα Ctrl+V.')); }
+    try { read(await navigator.clipboard.readText()); } catch { setMsg(t('The browser didn’t allow it. Click in the box below and press Ctrl+V.', 'Ο browser δεν το επέτρεψε. Κλίκαρε στο κουτί από κάτω και πάτα Ctrl+V.')); }
   }
   async function go() {
     setBusy(true);
-    try { const n = await importTrees(tenant!, fresh); await done(); setRows(null); setBad(false); setMsg(t(`Done. ${n} new trees.`, `Έγινε. Νέα δέντρα: ${n}.`)); }
-    catch (e) { setBad(true); setMsg(`${t('It wasn’t saved. Try again.', 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')} ${(e as Error).message ?? ''}`); }
+    try { const n = await importTrees(tenant!, fresh); await done(); setRows(null); setMsg(t(`Done. ${n} new trees.`, `Έγινε. Νέα δέντρα: ${n}.`)); }
+    catch (e) { setMsg(`${t('It wasn’t saved. Try again.', 'Δεν αποθηκεύτηκε. Δοκίμασε ξανά.')} ${(e as Error).message ?? ''}`); }
     setBusy(false);
   }
   return <>
@@ -48,7 +47,7 @@ export function SiteImport({ d, done }: { d: Data; done: () => Promise<void> }) 
     </section>
     <section className="card"><h2>{t('3. Paste here', '3. Επικόλληση εδώ')}</h2>
       <button className="btn btn-primary" onClick={paste}>{t('Paste', 'Επικόλληση')}</button>
-      {bad && <textarea className="input" rows={2} aria-label={t('Paste here', 'Επικόλλησε εδώ')} value="" onChange={(e) => read(e.target.value)} />}
+      <textarea className="input" rows={2} aria-label={t('Paste here', 'Επικόλλησε εδώ')} placeholder={t('Or click here and press Ctrl+V', 'Ή κλίκαρε εδώ και πάτα Ctrl+V')} value="" onChange={(e) => read(e.target.value)} />
       {msg && <p role="status">{msg}</p>}
       {rows && <>
         <p><b>{t(`${fresh.length} new, ${rows.length - fresh.length} already here`, `Νέα: ${fresh.length}. Υπάρχουν ήδη: ${rows.length - fresh.length}.`)}</b></p>

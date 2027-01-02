@@ -10,6 +10,8 @@ export type Tenant = {
   contact_email: string | null;
   login_photo?: string | null;
   tree_photo?: string | null;
+  google_review?: string | null;
+  trustpilot_review?: string | null;
 };
 
 export type Tree = {

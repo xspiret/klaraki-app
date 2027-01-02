@@ -1,3 +1,4 @@
+import Reviews from '../components/Reviews';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { changePassword, deleteAccount, isProducer, newsEmails, setNewsEmails, signOut } from '../lib/api';
@@ -62,6 +63,8 @@ export default function Account() {
           {grower && <Link to="/admin"><span className="grow"><b>{t('Grower tools', 'Διαχείριση ελαιώνα')}</b></span><IconChevron size={18} /></Link>}
         </div>
       </section>
+
+      <Reviews />
 
       {news !== null && <section className="card"><label className="check"><input type="checkbox" checked={news} onChange={(e) => toggleNews(e.target.checked)} />{t('Email me when there is a new photo from the grove', 'Στείλε μου email όταν μπαίνει νέα φωτογραφία')}</label></section>}
 
